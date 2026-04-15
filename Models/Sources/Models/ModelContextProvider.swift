@@ -32,9 +32,14 @@ public final class ModelContextProvider {
       return fallbackContainer.mainContext
     } catch {
       AppLogger.persistence.error(
-        "Failed to create fallback container: \(error.localizedDescription)"
+        "Failed to create fallback container, using in-memory: \(error.localizedDescription)"
       )
-      fatalError("Failed to create fallback database container")
+      let schema = Schema(versionedSchema: AudiobookshelfSchema.self)
+      let config = ModelConfiguration(isStoredInMemoryOnly: true)
+      let container = try! ModelContainer(for: schema, configurations: config)
+      containers[serverID] = container
+      contexts[serverID] = container.mainContext
+      return container.mainContext
     }
   }
 
@@ -99,9 +104,13 @@ public final class ModelContextProvider {
   }
 
   private func databaseURL(for serverID: String) -> URL {
+    #if os(tvOS)
+    let containerURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+    #else
     let containerURL =
       FileManager.default.appGroupContainerURL
       ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+    #endif
 
     return
       containerURL
