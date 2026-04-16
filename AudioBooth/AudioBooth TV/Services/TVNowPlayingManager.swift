@@ -11,7 +11,8 @@ final class TVNowPlayingManager {
   private var cancellables = Set<AnyCancellable>()
 
   private weak var player: TVAudioPlayer?
-  private var onPlayPause: (() -> Void)?
+  private var onPlay: (() -> Void)?
+  private var onPause: (() -> Void)?
   private var onSkipForward: (() -> Void)?
   private var onSkipBackward: (() -> Void)?
   private var onSeek: ((TimeInterval) -> Void)?
@@ -42,13 +43,15 @@ final class TVNowPlayingManager {
 
   func configure(
     player: TVAudioPlayer,
-    onPlayPause: @escaping () -> Void,
+    onPlay: @escaping () -> Void,
+    onPause: @escaping () -> Void,
     onSkipForward: @escaping () -> Void,
     onSkipBackward: @escaping () -> Void,
     onSeek: @escaping (TimeInterval) -> Void
   ) {
     self.player = player
-    self.onPlayPause = onPlayPause
+    self.onPlay = onPlay
+    self.onPause = onPause
     self.onSkipForward = onSkipForward
     self.onSkipBackward = onSkipBackward
     self.onSeek = onSeek
@@ -108,17 +111,21 @@ final class TVNowPlayingManager {
     let commandCenter = MPRemoteCommandCenter.shared()
 
     commandCenter.playCommand.addTarget { [weak self] _ in
-      self?.onPlayPause?()
+      self?.onPlay?()
       return .success
     }
 
     commandCenter.pauseCommand.addTarget { [weak self] _ in
-      self?.onPlayPause?()
+      self?.onPause?()
       return .success
     }
 
     commandCenter.togglePlayPauseCommand.addTarget { [weak self] _ in
-      self?.onPlayPause?()
+      if self?.player?.isPlaying == true {
+        self?.onPause?()
+      } else {
+        self?.onPlay?()
+      }
       return .success
     }
 

@@ -31,6 +31,7 @@ struct TVPlayerView: View {
       }
     }
     .onDisappear(perform: model.onDisappear)
+    .onPlayPauseCommand { model.onPlayPauseTapped() }
   }
 
   var playerBackground: some View {

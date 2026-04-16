@@ -152,7 +152,8 @@ final class TVPlayerViewModel: TVPlayerView.Model {
 
       nowPlaying?.configure(
         player: player,
-        onPlayPause: { [weak self] in self?.onPlayPauseTapped() },
+        onPlay: { [weak self] in self?.audioPlayer?.resume() },
+        onPause: { [weak self] in self?.audioPlayer?.pause() },
         onSkipForward: { [weak self] in self?.onSkipForward() },
         onSkipBackward: { [weak self] in self?.onSkipBackward() },
         onSeek: { [weak self] time in self?.audioPlayer?.seek(to: time) }
