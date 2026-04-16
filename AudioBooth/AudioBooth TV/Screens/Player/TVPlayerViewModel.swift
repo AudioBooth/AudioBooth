@@ -187,6 +187,11 @@ final class TVPlayerViewModel: TVPlayerView.Model {
         case .stateChanged(let state):
           self.isPlaying = state == .playing
           self.nowPlaying?.update()
+          if state == .playing {
+            self.sessionManager.notifyPlaybackStarted()
+          } else {
+            self.sessionManager.notifyPlaybackStopped()
+          }
 
         case .finished:
           self.isPlaying = false

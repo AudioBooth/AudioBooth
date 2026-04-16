@@ -35,7 +35,7 @@ struct TVLibraryView: View {
             .padding(.horizontal)
         }
 
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 40)]) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 40)], spacing: 40) {
           ForEach(model.items) { item in
             NavigationLink(value: item.id) {
               TVCover(url: item.coverURL, progress: item.progress, sequence: item.sequence)

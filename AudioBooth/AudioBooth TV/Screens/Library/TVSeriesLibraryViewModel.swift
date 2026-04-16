@@ -53,8 +53,6 @@ final class TVSeriesLibraryViewModel: TVLibraryView.Model {
       let response = try await audiobookshelf.books.fetch(
         limit: itemsPerPage,
         page: currentPage,
-        sortBy: .title,
-        ascending: true,
         filter: "series.\(base64SeriesID)"
       )
 

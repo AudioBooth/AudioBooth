@@ -10,6 +10,8 @@ final class TVSessionManager {
   private let audiobookshelf = Audiobookshelf.shared
   var current: PlaybackSession?
   private var lastSyncAt = Date.distantPast
+  private let inactivityTimeout: TimeInterval = 10 * 60
+  private var inactivityTask: Task<Void, Never>?
 
   private init() {}
 
@@ -109,6 +111,23 @@ final class TVSessionManager {
     }
 
     current = nil
+  }
+
+  func notifyPlaybackStopped() {
+    inactivityTask?.cancel()
+    inactivityTask = Task {
+      do {
+        try await Task.sleep(for: .seconds(inactivityTimeout))
+        guard !Task.isCancelled else { return }
+        AppLogger.session.info("Inactivity timeout reached - closing session")
+        await closeSession()
+      } catch {}
+    }
+  }
+
+  func notifyPlaybackStarted() {
+    inactivityTask?.cancel()
+    inactivityTask = nil
   }
 
   enum SessionError: Error {
