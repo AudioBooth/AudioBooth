@@ -22,6 +22,14 @@ final class TVPlayerViewModel: TVPlayerView.Model {
   private let skipForwardInterval: TimeInterval = 30
   private let skipBackwardInterval: TimeInterval = 15
 
+  private static let speedKey = "playbackSpeed"
+  private static let presetsKey = "speedPresets"
+  private static let defaultPresets: [Float] = [0.7, 1.0, 1.2, 1.5, 1.7, 2.0]
+  private static let minSpeed: Float = 0.5
+  private static let maxSpeed: Float = 3.5
+  private static let speedStep: Float = 0.05
+  private let sharedDefaults = UserDefaults(suiteName: "group.me.jgrenier.audioBS")
+
   init(book: Book, startTime: TimeInterval? = nil) {
     do {
       self.mediaProgress = try MediaProgress.getOrCreate(for: book.id, duration: book.duration)
@@ -35,6 +43,16 @@ final class TVPlayerViewModel: TVPlayerView.Model {
 
     self.chapters = book.chapters ?? []
 
+    let savedSpeed: Float
+    if let bookSpeed = mediaProgress.playbackSpeed, bookSpeed > 0 {
+      savedSpeed = Float(bookSpeed)
+    } else {
+      let fallback =
+        UserDefaults(suiteName: "group.me.jgrenier.audioBS")?.double(forKey: Self.speedKey)
+        ?? UserDefaults.standard.double(forKey: Self.speedKey)
+      savedSpeed = fallback > 0 ? Float(fallback) : 1.0
+    }
+
     super.init(
       id: book.id,
       title: book.title,
@@ -42,6 +60,8 @@ final class TVPlayerViewModel: TVPlayerView.Model {
       narrator: book.media.metadata.narratorName,
       coverURL: book.coverURL(raw: true),
       duration: book.duration,
+      playbackSpeed: savedSpeed,
+      speedPresets: Self.loadPresets(),
       chapterItems: (book.chapters ?? []).map {
         TVPlayerView.ChapterItem(id: $0.id, title: $0.title, start: $0.start, end: $0.end)
       }
@@ -101,13 +121,33 @@ final class TVPlayerViewModel: TVPlayerView.Model {
     audioPlayer?.seek(to: chapter.start)
   }
 
-  private static let speeds: [Float] = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
+  override func onSpeedIncrease() {
+    setSpeed(min(playbackSpeed + Self.speedStep, Self.maxSpeed))
+  }
 
-  override func onSpeedTapped() {
-    guard let audioPlayer else { return }
-    let currentRate = audioPlayer.rate
-    let nextSpeed = Self.speeds.first(where: { $0 > currentRate + 0.01 }) ?? Self.speeds[0]
-    audioPlayer.rate = nextSpeed
+  override func onSpeedDecrease() {
+    setSpeed(max(playbackSpeed - Self.speedStep, Self.minSpeed))
+  }
+
+  override func onSpeedPresetSelected(_ speed: Float) {
+    setSpeed(speed)
+  }
+
+  private static func loadPresets() -> [Float] {
+    if let saved = UserDefaults.standard.array(forKey: presetsKey) as? [Double], !saved.isEmpty {
+      return saved.map { Float($0) }
+    }
+    return defaultPresets
+  }
+
+  private func setSpeed(_ rawSpeed: Float) {
+    let rounded = (rawSpeed / Self.speedStep).rounded() * Self.speedStep
+    let clamped = min(max(rounded, Self.minSpeed), Self.maxSpeed)
+    playbackSpeed = clamped
+    mediaProgress.playbackSpeed = Double(clamped)
+    sharedDefaults?.set(clamped, forKey: Self.speedKey)
+    UserDefaults.standard.set(clamped, forKey: Self.speedKey)
+    audioPlayer?.rate = clamped
   }
 
   override func onChapterSelected(_ chapter: TVPlayerView.ChapterItem) {
@@ -126,6 +166,7 @@ final class TVPlayerViewModel: TVPlayerView.Model {
 
       let player = TVAudioPlayer(mediaProgress: mediaProgress)
       self.audioPlayer = player
+      player.rate = playbackSpeed
 
       let session = sessionManager.current
       player.prepare(

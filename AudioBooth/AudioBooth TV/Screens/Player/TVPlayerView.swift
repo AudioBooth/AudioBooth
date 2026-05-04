@@ -5,6 +5,7 @@ struct TVPlayerView: View {
   @ObservedObject var model: Model
   @FocusState private var playButtonFocused: Bool
   @State private var isShowingChapters = false
+  @State private var isShowingSpeed = false
   var autoFocusPlay = false
 
   var body: some View {
@@ -23,6 +24,9 @@ struct TVPlayerView: View {
     .background(.black)
     .fullScreenCover(isPresented: $isShowingChapters) {
       chaptersSheet
+    }
+    .fullScreenCover(isPresented: $isShowingSpeed) {
+      speedSheet
     }
     .onAppear {
       model.onAppear()
@@ -109,9 +113,14 @@ struct TVPlayerView: View {
             .buttonStyle(.borderless)
           }
 
-          Button(action: model.onSpeedTapped) {
-            infoPill(label: "NARRATOR SPEED", value: "\(String(format: "%.2g", model.playbackSpeed))x")
-              .hoverEffect(.lift)
+          Button {
+            isShowingSpeed = true
+          } label: {
+            infoPill(
+              label: "PLAYBACK SPEED",
+              value: "\(Double(model.playbackSpeed).formatted(.number.precision(.fractionLength(2))))×"
+            )
+            .hoverEffect(.lift)
           }
           .buttonStyle(.borderless)
         }
@@ -206,6 +215,73 @@ struct TVPlayerView: View {
     }
   }
 
+  var speedSheet: some View {
+    ZStack {
+      Rectangle()
+        .fill(.ultraThinMaterial)
+        .ignoresSafeArea()
+
+      VStack(spacing: 32) {
+        Text("Playback Speed")
+          .font(.title2)
+          .fontWeight(.semibold)
+
+        Text(verbatim: "\(Double(model.playbackSpeed).formatted(.number.precision(.fractionLength(2))))×")
+          .font(.system(size: 96, weight: .bold))
+          .monospacedDigit()
+          .contentTransition(.numericText())
+          .animation(.snappy, value: model.playbackSpeed)
+
+        HStack(spacing: 40) {
+          Button(action: model.onSpeedDecrease) {
+            Image(systemName: "minus")
+              .font(.title)
+              .fontWeight(.semibold)
+              .frame(width: 80, height: 80)
+          }
+          .disabled(model.playbackSpeed <= 0.5)
+
+          Button(action: model.onSpeedIncrease) {
+            Image(systemName: "plus")
+              .font(.title)
+              .fontWeight(.semibold)
+              .frame(width: 80, height: 80)
+          }
+          .disabled(model.playbackSpeed >= 3.5)
+        }
+
+        if !model.speedPresets.isEmpty {
+          HStack(spacing: 16) {
+            ForEach(model.speedPresets, id: \.self) { preset in
+              presetButton(for: preset)
+            }
+          }
+          .padding(.top, 8)
+        }
+
+        Button("Done") {
+          isShowingSpeed = false
+        }
+        .padding(.top, 16)
+      }
+      .padding(60)
+    }
+  }
+
+  @ViewBuilder
+  private func presetButton(for preset: Float) -> some View {
+    let isSelected = abs(model.playbackSpeed - preset) < 0.01
+    Button {
+      model.onSpeedPresetSelected(preset)
+    } label: {
+      Text(verbatim: "\(Double(preset).formatted(.number.precision(.fractionLength(0...2))))×")
+        .font(.title3)
+        .fontWeight(isSelected ? .bold : .regular)
+        .foregroundStyle(isSelected ? Color.orange : .primary)
+        .frame(minWidth: 100, minHeight: 60)
+    }
+  }
+
   var chaptersSheet: some View {
     ZStack {
       Rectangle()
@@ -263,6 +339,7 @@ extension TVPlayerView {
     var chapterCurrentTime: TimeInterval
     var chapterDuration: TimeInterval
     var playbackSpeed: Float
+    var speedPresets: [Float]
     var currentChapterTitle: String?
     var hasPreviousChapter: Bool
     var hasNextChapter: Bool
@@ -276,7 +353,9 @@ extension TVPlayerView {
     func onSkipBackward() {}
     func onPreviousChapter() {}
     func onNextChapter() {}
-    func onSpeedTapped() {}
+    func onSpeedIncrease() {}
+    func onSpeedDecrease() {}
+    func onSpeedPresetSelected(_ speed: Float) {}
     func onChapterSelected(_ chapter: ChapterItem) {}
     func onStop() {}
 
@@ -295,6 +374,7 @@ extension TVPlayerView {
       chapterCurrentTime: TimeInterval = 0,
       chapterDuration: TimeInterval = 0,
       playbackSpeed: Float = 1.0,
+      speedPresets: [Float] = [],
       currentChapterTitle: String? = nil,
       hasPreviousChapter: Bool = false,
       hasNextChapter: Bool = false,
@@ -315,6 +395,7 @@ extension TVPlayerView {
       self.chapterCurrentTime = chapterCurrentTime
       self.chapterDuration = chapterDuration
       self.playbackSpeed = playbackSpeed
+      self.speedPresets = speedPresets
       self.currentChapterTitle = currentChapterTitle
       self.hasPreviousChapter = hasPreviousChapter
       self.hasNextChapter = hasNextChapter
