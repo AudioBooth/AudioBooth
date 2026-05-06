@@ -45,7 +45,7 @@ final class TVBookDetailsViewModel: TVBookDetailsView.Model {
       author = book.authorName
       narrator = book.media.metadata.narratorName
       coverURL = book.coverURL()
-      bookDescription = book.descriptionPlain ?? book.description
+      bookDescription = book.description ?? book.descriptionPlain
       duration = book.duration
 
       if let mediaProgress = try? await audiobookshelf.libraries.fetchMediaProgress(bookID: bookID) {

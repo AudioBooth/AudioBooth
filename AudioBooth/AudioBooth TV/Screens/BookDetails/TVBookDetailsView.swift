@@ -1,9 +1,11 @@
 import API
 import Combine
 import SwiftUI
+import UIKit
 
 struct TVBookDetailsView: View {
   @ObservedObject var model: Model
+  @Environment(\.dismiss) private var dismiss
 
   var body: some View {
     Group {
@@ -14,6 +16,7 @@ struct TVBookDetailsView: View {
       }
     }
     .onAppear(perform: model.onAppear)
+    .onExitCommand { dismiss() }
   }
 
   var content: some View {
@@ -55,11 +58,11 @@ struct TVBookDetailsView: View {
             }
             .padding(.top, 10)
 
-            if let description = model.bookDescription {
+            if let description = model.attributedDescription {
               Text(description)
                 .font(.body)
                 .foregroundStyle(.secondary)
-                .lineLimit(6)
+                .lineLimit(10)
                 .padding(.top, 10)
             }
           }
@@ -125,9 +128,14 @@ extension TVBookDetailsView {
 
     var formattedDuration: String {
       let duration = end - start
-      let minutes = Int(duration) / 60
+      let hours = Int(duration) / 3600
+      let minutes = Int(duration) % 3600 / 60
       let seconds = Int(duration) % 60
-      return String(format: "%d:%02d", minutes, seconds)
+      if hours > 0 {
+        return String(format: "%d:%02d:%02d", hours, minutes, seconds)
+      } else {
+        return String(format: "%d:%02d", minutes, seconds)
+      }
     }
   }
 
@@ -153,6 +161,40 @@ extension TVBookDetailsView {
         return "\(hours)h \(minutes)m"
       }
       return "\(minutes)m"
+    }
+
+    var attributedDescription: AttributedString? {
+      guard let bookDescription, !bookDescription.isEmpty else { return nil }
+      guard let data = bookDescription.data(using: .utf8) else {
+        return AttributedString(bookDescription)
+      }
+      if let nsAttributed = try? NSAttributedString(
+        data: data,
+        options: [
+          .documentType: NSAttributedString.DocumentType.html,
+          .characterEncoding: String.Encoding.utf8.rawValue,
+        ],
+        documentAttributes: nil
+      ) {
+        let mutable = NSMutableAttributedString(attributedString: nsAttributed)
+        while mutable.length > 0,
+          let last = mutable.string.unicodeScalars.last,
+          CharacterSet.whitespacesAndNewlines.contains(last)
+        {
+          mutable.deleteCharacters(in: NSRange(location: mutable.length - 1, length: 1))
+        }
+        let fullRange = NSRange(location: 0, length: mutable.length)
+        let baseFont = UIFont.preferredFont(forTextStyle: .body)
+        mutable.enumerateAttribute(.font, in: fullRange) { value, range, _ in
+          let traits = (value as? UIFont)?.fontDescriptor.symbolicTraits ?? []
+          let descriptor = baseFont.fontDescriptor.withSymbolicTraits(traits) ?? baseFont.fontDescriptor
+          mutable.addAttribute(.font, value: UIFont(descriptor: descriptor, size: baseFont.pointSize), range: range)
+        }
+        mutable.removeAttribute(.foregroundColor, range: fullRange)
+        mutable.removeAttribute(.backgroundColor, range: fullRange)
+        return AttributedString(mutable)
+      }
+      return AttributedString(bookDescription)
     }
 
     func onAppear() {}
