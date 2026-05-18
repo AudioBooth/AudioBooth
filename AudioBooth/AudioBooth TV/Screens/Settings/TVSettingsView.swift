@@ -39,14 +39,29 @@ struct TVSettingsView: View {
         .frame(maxWidth: 900)
       }
 
-      Button(role: .destructive) {
-        model.onLogoutTapped()
-      } label: {
-        Label("Log Out", systemImage: "rectangle.portrait.and.arrow.right")
+      HStack(spacing: 30) {
+        Button {
+          model.onClearCacheTapped()
+        } label: {
+          Label("Clear Image Cache (\(model.cacheSize))", systemImage: "sparkles")
+        }
+        .disabled(model.isClearingCache)
+
+        Button(role: .destructive) {
+          model.onLogoutTapped()
+        } label: {
+          Label("Log Out", systemImage: "rectangle.portrait.and.arrow.right")
+        }
       }
     }
     .padding(80)
     .onAppear(perform: model.onAppear)
+    .alert("Clear Image Cache?", isPresented: $model.showClearCacheConfirmation) {
+      Button("Cancel", role: .cancel) {}
+      Button("Clear", role: .destructive, action: model.onConfirmClearCache)
+    } message: {
+      Text("This will clear all cached cover images. They will be re-downloaded as needed.")
+    }
   }
 }
 
@@ -55,17 +70,28 @@ extension TVSettingsView {
   class Model: ObservableObject {
     var libraries: [Library]
     var currentLibraryID: String?
+    var cacheSize: String
+    var isClearingCache: Bool
+    var showClearCacheConfirmation: Bool
 
     func onAppear() {}
     func onLibrarySelected(_ library: Library) {}
     func onLogoutTapped() {}
+    func onClearCacheTapped() {}
+    func onConfirmClearCache() {}
 
     init(
       libraries: [Library] = [],
-      currentLibraryID: String? = nil
+      currentLibraryID: String? = nil,
+      cacheSize: String = "0 bytes",
+      isClearingCache: Bool = false,
+      showClearCacheConfirmation: Bool = false
     ) {
       self.libraries = libraries
       self.currentLibraryID = currentLibraryID
+      self.cacheSize = cacheSize
+      self.isClearingCache = isClearingCache
+      self.showClearCacheConfirmation = showClearCacheConfirmation
     }
   }
 }
