@@ -27,7 +27,7 @@ final class TVSearchViewModel: TVSearchView.Model {
 
       guard let self, !Task.isCancelled else { return }
 
-      await self.performSearch(query: trimmed)
+      await performSearch(query: trimmed)
     }
   }
 
@@ -39,47 +39,37 @@ final class TVSearchViewModel: TVSearchView.Model {
 
       guard !Task.isCancelled else { return }
 
-      books = response.book.filter { $0.libraryItem.mediaType.contains(.audiobook) }.map { searchBook in
-        let book = searchBook.libraryItem
-        return TVSearchView.BookItem(
-          id: book.id,
-          title: book.title,
-          subtitle: book.authorName,
-          coverURL: book.coverURL(),
-          progress: MediaProgress.progress(for: book.id),
-          sequence: book.series?.first?.sequence.isEmpty == false ? book.series?.first?.sequence : nil
-        )
-      }
+      books = response.book
+        .filter { $0.libraryItem.mediaType.contains(.audiobook) }
+        .map { searchBook in
+          let book = searchBook.libraryItem
+          return TVSearchView.BookItem(
+            id: book.id,
+            title: book.title,
+            subtitle: book.authorName,
+            coverURL: book.coverURL(),
+            progress: MediaProgress.progress(for: book.id),
+            sequence: (book.series?.first?.sequence).flatMap { $0.isEmpty ? nil : $0 }
+          )
+        }
 
-      series = response.series.map { series in
+      series = response.series.map {
         TVSearchView.SeriesItem(
-          id: series.id,
-          name: series.name,
-          coverURL: series.books.first?.coverURL(),
-          bookCount: series.books.count
+          id: $0.id,
+          name: $0.name,
+          coverURL: $0.books.first?.coverURL(),
+          bookCount: $0.books.count
         )
       }
 
-      authors = response.authors.map { author in
-        TVSearchView.AuthorItem(
-          id: author.id,
-          name: author.name,
-          imageURL: author.imageURL,
-          numBooks: author.numBooks
-        )
+      authors = response.authors.map {
+        TVSearchView.AuthorItem(id: $0.id, name: $0.name, imageURL: $0.imageURL, numBooks: $0.numBooks)
       }
 
-      var allSuggestions: [String] = []
-      for author in response.authors.prefix(3) {
-        allSuggestions.append(author.name)
-      }
-      for s in response.series.prefix(3) {
-        allSuggestions.append(s.name)
-      }
-      for narrator in response.narrators.prefix(3) {
-        allSuggestions.append(narrator.name)
-      }
-      suggestions = allSuggestions
+      suggestions =
+        response.authors.prefix(3).map(\.name)
+        + response.series.prefix(3).map(\.name)
+        + response.narrators.prefix(3).map(\.name)
     } catch {
       guard !Task.isCancelled else { return }
       AppLogger.general.error("Search failed: \(error.localizedDescription)")

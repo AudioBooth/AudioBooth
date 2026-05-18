@@ -87,61 +87,47 @@ final class TVNowPlayingManager {
 
   func clear() {
     cancellables.removeAll()
-    let commandCenter = MPRemoteCommandCenter.shared()
-    commandCenter.playCommand.removeTarget(self)
-    commandCenter.pauseCommand.removeTarget(self)
-    commandCenter.togglePlayPauseCommand.removeTarget(self)
-    commandCenter.skipForwardCommand.removeTarget(self)
-    commandCenter.skipBackwardCommand.removeTarget(self)
-    commandCenter.changePlaybackPositionCommand.removeTarget(self)
+    let center = MPRemoteCommandCenter.shared()
+    for command in [
+      center.playCommand, center.pauseCommand, center.togglePlayPauseCommand,
+      center.skipForwardCommand, center.skipBackwardCommand, center.changePlaybackPositionCommand,
+    ] {
+      command.removeTarget(self)
+    }
     MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
   }
 
   private func setupAudioSession() {
-    do {
-      let audioSession = AVAudioSession.sharedInstance()
-      try audioSession.setCategory(.playback, mode: .spokenAudio)
-      try audioSession.setActive(true)
-    } catch {
-      AppLogger.player.error("Failed to configure audio session: \(error)")
-    }
+    let audioSession = AVAudioSession.sharedInstance()
+    try? audioSession.setCategory(.playback, mode: .spokenAudio)
+    try? audioSession.setActive(true)
   }
 
   private func setupRemoteCommands() {
-    let commandCenter = MPRemoteCommandCenter.shared()
+    let center = MPRemoteCommandCenter.shared()
 
-    commandCenter.playCommand.addTarget { [weak self] _ in
-      self?.onPlay?()
+    center.playCommand.addTarget { [weak self] _ in
+      self?.onPlay?(); return .success
+    }
+    center.pauseCommand.addTarget { [weak self] _ in
+      self?.onPause?(); return .success
+    }
+    center.togglePlayPauseCommand.addTarget { [weak self] _ in
+      (self?.player?.isPlaying == true ? self?.onPause : self?.onPlay)?()
       return .success
     }
 
-    commandCenter.pauseCommand.addTarget { [weak self] _ in
-      self?.onPause?()
-      return .success
+    center.skipForwardCommand.preferredIntervals = [30]
+    center.skipForwardCommand.addTarget { [weak self] _ in
+      self?.onSkipForward?(); return .success
     }
 
-    commandCenter.togglePlayPauseCommand.addTarget { [weak self] _ in
-      if self?.player?.isPlaying == true {
-        self?.onPause?()
-      } else {
-        self?.onPlay?()
-      }
-      return .success
+    center.skipBackwardCommand.preferredIntervals = [15]
+    center.skipBackwardCommand.addTarget { [weak self] _ in
+      self?.onSkipBackward?(); return .success
     }
 
-    commandCenter.skipForwardCommand.preferredIntervals = [30]
-    commandCenter.skipForwardCommand.addTarget { [weak self] _ in
-      self?.onSkipForward?()
-      return .success
-    }
-
-    commandCenter.skipBackwardCommand.preferredIntervals = [15]
-    commandCenter.skipBackwardCommand.addTarget { [weak self] _ in
-      self?.onSkipBackward?()
-      return .success
-    }
-
-    commandCenter.changePlaybackPositionCommand.addTarget { [weak self] event in
+    center.changePlaybackPositionCommand.addTarget { [weak self] event in
       guard let event = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
       self?.onSeek?(event.positionTime)
       return .success

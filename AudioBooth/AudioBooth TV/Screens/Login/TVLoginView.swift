@@ -82,33 +82,15 @@ struct TVLoginView: View {
 extension TVLoginView {
   @Observable
   class Model: ObservableObject {
-    var serverURL: String
-    var username: String
-    var password: String
-    var isLoading: Bool
+    var serverURL = ""
+    var username = ""
+    var password = ""
+    var isLoading = false
     var error: String?
-    var showLibraryPicker: Bool
-    var libraries: [Library]
+    var showLibraryPicker = false
+    var libraries: [Library] = []
 
     func onLoginTapped() {}
     func onLibrarySelected(_ library: Library) {}
-
-    init(
-      serverURL: String = "",
-      username: String = "",
-      password: String = "",
-      isLoading: Bool = false,
-      error: String? = nil,
-      showLibraryPicker: Bool = false,
-      libraries: [Library] = []
-    ) {
-      self.serverURL = serverURL
-      self.username = username
-      self.password = password
-      self.isLoading = isLoading
-      self.error = error
-      self.showLibraryPicker = showLibraryPicker
-      self.libraries = libraries
-    }
   }
 }

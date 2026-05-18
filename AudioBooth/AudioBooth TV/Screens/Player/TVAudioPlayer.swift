@@ -78,16 +78,12 @@ final class TVAudioPlayer {
   }
 
   func prepare(tracks: [Track], urlResolver: (Track) -> URL?) {
-    var resolvedTracks: [Track] = []
-    var urls: [URL] = []
-    for track in tracks {
-      guard let url = urlResolver(track) else { continue }
-      resolvedTracks.append(track)
-      urls.append(url)
+    let resolved = tracks.compactMap { track -> (Track, URL)? in
+      urlResolver(track).map { (track, $0) }
     }
-    self.tracks = resolvedTracks
-    self.trackURLs = urls
-    self.isPrepared = !urls.isEmpty
+    self.tracks = resolved.map(\.0)
+    trackURLs = resolved.map(\.1)
+    isPrepared = !trackURLs.isEmpty
     addTimeObserver()
   }
 
@@ -96,22 +92,20 @@ final class TVAudioPlayer {
   }
 
   func resume() {
+    if !isPrepared, let item = player.currentItem, item.status != .failed {
+      player.play()
+      return
+    }
     if isPrepared {
       isPrepared = false
       guard !trackURLs.isEmpty else {
         events.send(.error(nil))
         return
       }
-      let (trackIndex, offset) = trackAndOffset(for: mediaProgress.currentTime)
-      currentTrackIndex = trackIndex
-      loadTrack(at: trackIndex, seekTo: offset, autoPlay: true)
-    } else if player.currentItem != nil, player.currentItem?.status != .failed {
-      player.play()
-    } else {
-      let (trackIndex, offset) = trackAndOffset(for: mediaProgress.currentTime)
-      currentTrackIndex = trackIndex
-      loadTrack(at: trackIndex, seekTo: offset, autoPlay: true)
     }
+    let (trackIndex, offset) = trackAndOffset(for: mediaProgress.currentTime)
+    currentTrackIndex = trackIndex
+    loadTrack(at: trackIndex, seekTo: offset, autoPlay: true)
   }
 
   func stop() {
@@ -162,8 +156,8 @@ private extension TVAudioPlayer {
     if offset > 0 {
       player.seek(to: CMTime(seconds: offset, preferredTimescale: 1000)) { [weak self] _ in
         guard let self, autoPlay else { return }
-        self.player.play()
-        self.player.rate = self.player.defaultRate
+        player.play()
+        player.rate = player.defaultRate
       }
     } else if autoPlay {
       player.play()
@@ -194,9 +188,7 @@ private extension TVAudioPlayer {
     }
     return (0, 0)
   }
-}
 
-private extension TVAudioPlayer {
   func setupObservers() {
     player.publisher(for: \.timeControlStatus)
       .removeDuplicates()
@@ -204,11 +196,11 @@ private extension TVAudioPlayer {
         guard let self else { return }
         switch status {
         case .paused:
-          self.events.send(.stateChanged(.paused))
+          events.send(.stateChanged(.paused))
         case .playing:
-          self.events.send(.stateChanged(.playing))
+          events.send(.stateChanged(.playing))
         case .waitingToPlayAtSpecifiedRate where player.status != .readyToPlay:
-          self.events.send(.stateChanged(.buffering))
+          events.send(.stateChanged(.buffering))
         default:
           break
         }
@@ -250,8 +242,8 @@ private extension TVAudioPlayer {
     removeTimeObserver()
     let interval = CMTime(seconds: 0.5, preferredTimescale: 1000)
     timeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] _ in
-      guard let self, !self.isPrepared, self.player.currentSeconds > 0 else { return }
-      self.events.send(.timeUpdate(self.time))
+      guard let self, !isPrepared, player.currentSeconds > 0 else { return }
+      events.send(.timeUpdate(time))
     }
   }
 
@@ -265,6 +257,7 @@ private extension TVAudioPlayer {
 
 private extension AVPlayer {
   var currentSeconds: TimeInterval {
-    currentTime().seconds.isNaN ? 0 : currentTime().seconds
+    let seconds = currentTime().seconds
+    return seconds.isNaN ? 0 : seconds
   }
 }

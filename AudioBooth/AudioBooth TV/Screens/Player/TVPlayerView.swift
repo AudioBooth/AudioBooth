@@ -34,7 +34,6 @@ struct TVPlayerView: View {
         playButtonFocused = true
       }
     }
-    .onDisappear(perform: model.onDisappear)
     .onPlayPauseCommand { model.onPlayPauseTapped() }
   }
 
@@ -116,11 +115,8 @@ struct TVPlayerView: View {
           Button {
             isShowingSpeed = true
           } label: {
-            infoPill(
-              label: "PLAYBACK SPEED",
-              value: "\(Double(model.playbackSpeed).formatted(.number.precision(.fractionLength(2))))×"
-            )
-            .hoverEffect(.lift)
+            infoPill(label: "PLAYBACK SPEED", value: speedLabel(model.playbackSpeed))
+              .hoverEffect(.lift)
           }
           .buttonStyle(.borderless)
         }
@@ -226,28 +222,15 @@ struct TVPlayerView: View {
           .font(.title2)
           .fontWeight(.semibold)
 
-        Text(verbatim: "\(Double(model.playbackSpeed).formatted(.number.precision(.fractionLength(2))))×")
+        Text(verbatim: speedLabel(model.playbackSpeed))
           .font(.system(size: 96, weight: .bold))
           .monospacedDigit()
           .contentTransition(.numericText())
           .animation(.snappy, value: model.playbackSpeed)
 
         HStack(spacing: 40) {
-          Button(action: model.onSpeedDecrease) {
-            Image(systemName: "minus")
-              .font(.title)
-              .fontWeight(.semibold)
-              .frame(width: 80, height: 80)
-          }
-          .disabled(model.playbackSpeed <= 0.5)
-
-          Button(action: model.onSpeedIncrease) {
-            Image(systemName: "plus")
-              .font(.title)
-              .fontWeight(.semibold)
-              .frame(width: 80, height: 80)
-          }
-          .disabled(model.playbackSpeed >= 3.5)
+          speedAdjustButton("minus", action: model.onSpeedDecrease, disabled: model.playbackSpeed <= 0.5)
+          speedAdjustButton("plus", action: model.onSpeedIncrease, disabled: model.playbackSpeed >= 3.5)
         }
 
         if !model.speedPresets.isEmpty {
@@ -274,12 +257,26 @@ struct TVPlayerView: View {
     Button {
       model.onSpeedPresetSelected(preset)
     } label: {
-      Text(verbatim: "\(Double(preset).formatted(.number.precision(.fractionLength(0...2))))×")
+      Text(verbatim: speedLabel(preset, fractionLength: 0...2))
         .font(.title3)
         .fontWeight(isSelected ? .bold : .regular)
         .foregroundStyle(isSelected ? Color.orange : .primary)
         .frame(minWidth: 100, minHeight: 60)
     }
+  }
+
+  private func speedLabel(_ speed: Float, fractionLength: ClosedRange<Int> = 2...2) -> String {
+    "\(Double(speed).formatted(.number.precision(.fractionLength(fractionLength))))×"
+  }
+
+  private func speedAdjustButton(_ systemName: String, action: @escaping () -> Void, disabled: Bool) -> some View {
+    Button(action: action) {
+      Image(systemName: systemName)
+        .font(.title)
+        .fontWeight(.semibold)
+        .frame(width: 80, height: 80)
+    }
+    .disabled(disabled)
   }
 
   var chaptersSheet: some View {
@@ -325,29 +322,28 @@ extension TVPlayerView {
 
   @Observable
   class Model: ObservableObject, Identifiable {
-    let id: String
-    var title: String
+    var id = ""
+    var title = ""
     var author: String?
     var narrator: String?
     var coverURL: URL?
-    var isPlaying: Bool
-    var isLoading: Bool
-    var progress: Double
-    var chapterProgress: Double
-    var currentTime: TimeInterval
-    var duration: TimeInterval
-    var chapterCurrentTime: TimeInterval
-    var chapterDuration: TimeInterval
-    var playbackSpeed: Float
-    var speedPresets: [Float]
+    var isPlaying = false
+    var isLoading = true
+    var progress: Double = 0
+    var chapterProgress: Double = 0
+    var currentTime: TimeInterval = 0
+    var duration: TimeInterval = 0
+    var chapterCurrentTime: TimeInterval = 0
+    var chapterDuration: TimeInterval = 0
+    var playbackSpeed: Float = 1.0
+    var speedPresets: [Float] = []
     var currentChapterTitle: String?
-    var hasPreviousChapter: Bool
-    var hasNextChapter: Bool
-    var backgroundColor: Color
-    var chapterItems: [ChapterItem]
+    var hasPreviousChapter = false
+    var hasNextChapter = false
+    var backgroundColor: Color = .black
+    var chapterItems: [ChapterItem] = []
 
     func onAppear() {}
-    func onDisappear() {}
     func onPlayPauseTapped() {}
     func onSkipForward() {}
     func onSkipBackward() {}
@@ -358,50 +354,5 @@ extension TVPlayerView {
     func onSpeedPresetSelected(_ speed: Float) {}
     func onChapterSelected(_ chapter: ChapterItem) {}
     func onStop() {}
-
-    init(
-      id: String = "",
-      title: String = "",
-      author: String? = nil,
-      narrator: String? = nil,
-      coverURL: URL? = nil,
-      isPlaying: Bool = false,
-      isLoading: Bool = true,
-      progress: Double = 0,
-      chapterProgress: Double = 0,
-      currentTime: TimeInterval = 0,
-      duration: TimeInterval = 0,
-      chapterCurrentTime: TimeInterval = 0,
-      chapterDuration: TimeInterval = 0,
-      playbackSpeed: Float = 1.0,
-      speedPresets: [Float] = [],
-      currentChapterTitle: String? = nil,
-      hasPreviousChapter: Bool = false,
-      hasNextChapter: Bool = false,
-      backgroundColor: Color = .black,
-      chapterItems: [ChapterItem] = []
-    ) {
-      self.id = id
-      self.title = title
-      self.author = author
-      self.narrator = narrator
-      self.coverURL = coverURL
-      self.isPlaying = isPlaying
-      self.isLoading = isLoading
-      self.progress = progress
-      self.chapterProgress = chapterProgress
-      self.currentTime = currentTime
-      self.duration = duration
-      self.chapterCurrentTime = chapterCurrentTime
-      self.chapterDuration = chapterDuration
-      self.playbackSpeed = playbackSpeed
-      self.speedPresets = speedPresets
-      self.currentChapterTitle = currentChapterTitle
-      self.hasPreviousChapter = hasPreviousChapter
-      self.hasNextChapter = hasNextChapter
-      self.backgroundColor = backgroundColor
-      self.chapterItems = chapterItems
-    }
-
   }
 }

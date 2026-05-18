@@ -5,6 +5,38 @@ struct BookChapterDestination: Hashable {
   let bookID: String
 }
 
+extension View {
+  @ViewBuilder
+  func bookNavigationDestinations(includeBrowse: Bool = false) -> some View {
+    self
+      .navigationDestination(for: String.self) { bookID in
+        TVBookDetailsView(model: TVBookDetailsViewModel(bookID: bookID))
+      }
+      .modifier(BrowseDestinationsModifier(enabled: includeBrowse))
+  }
+}
+
+private struct BrowseDestinationsModifier: ViewModifier {
+  let enabled: Bool
+
+  @ViewBuilder
+  func body(content: Content) -> some View {
+    if enabled {
+      content
+        .navigationDestination(for: TVHomeView.SeriesDestination.self) { series in
+          TVLibraryView(model: TVLibraryViewModel(mode: .series(id: series.id, name: series.name)))
+            .bookNavigationDestinations()
+        }
+        .navigationDestination(for: TVHomeView.AuthorDestination.self) { author in
+          TVLibraryView(model: TVLibraryViewModel(mode: .author(id: author.id, name: author.name)))
+            .bookNavigationDestinations()
+        }
+    } else {
+      content
+    }
+  }
+}
+
 struct ContentView: View {
   @ObservedObject private var authentication = Audiobookshelf.shared.authentication
   @ObservedObject private var libraries = Audiobookshelf.shared.libraries
@@ -28,33 +60,17 @@ struct ContentView: View {
           Tab("Home", systemImage: "house", value: 0) {
             NavigationStack(path: $homePath) {
               TVHomeView(model: homeModel)
-                .navigationDestination(for: String.self) { bookID in
-                  TVBookDetailsView(model: TVBookDetailsViewModel(bookID: bookID))
-                }
                 .navigationDestination(for: BookChapterDestination.self) { dest in
                   TVBookDetailsView(model: TVBookDetailsViewModel(bookID: dest.bookID, scrollToCurrentChapter: true))
                 }
-                .navigationDestination(for: TVHomeView.SeriesDestination.self) { series in
-                  TVLibraryView(model: TVSeriesLibraryViewModel(seriesID: series.id, seriesName: series.name))
-                    .navigationDestination(for: String.self) { bookID in
-                      TVBookDetailsView(model: TVBookDetailsViewModel(bookID: bookID))
-                    }
-                }
-                .navigationDestination(for: TVHomeView.AuthorDestination.self) { author in
-                  TVLibraryView(model: TVAuthorLibraryViewModel(authorID: author.id, authorName: author.name))
-                    .navigationDestination(for: String.self) { bookID in
-                      TVBookDetailsView(model: TVBookDetailsViewModel(bookID: bookID))
-                    }
-                }
+                .bookNavigationDestinations(includeBrowse: true)
             }
           }
 
           Tab("Library", systemImage: "books.vertical", value: 1) {
             NavigationStack(path: $libraryPath) {
               TVLibraryView(model: libraryModel)
-                .navigationDestination(for: String.self) { bookID in
-                  TVBookDetailsView(model: TVBookDetailsViewModel(bookID: bookID))
-                }
+                .bookNavigationDestinations()
             }
           }
 
@@ -67,21 +83,7 @@ struct ContentView: View {
           Tab("Search", systemImage: "magnifyingglass", value: 3) {
             NavigationStack(path: $searchPath) {
               TVSearchView(model: searchModel)
-                .navigationDestination(for: String.self) { bookID in
-                  TVBookDetailsView(model: TVBookDetailsViewModel(bookID: bookID))
-                }
-                .navigationDestination(for: TVHomeView.SeriesDestination.self) { series in
-                  TVLibraryView(model: TVSeriesLibraryViewModel(seriesID: series.id, seriesName: series.name))
-                    .navigationDestination(for: String.self) { bookID in
-                      TVBookDetailsView(model: TVBookDetailsViewModel(bookID: bookID))
-                    }
-                }
-                .navigationDestination(for: TVHomeView.AuthorDestination.self) { author in
-                  TVLibraryView(model: TVAuthorLibraryViewModel(authorID: author.id, authorName: author.name))
-                    .navigationDestination(for: String.self) { bookID in
-                      TVBookDetailsView(model: TVBookDetailsViewModel(bookID: bookID))
-                    }
-                }
+                .bookNavigationDestinations(includeBrowse: true)
             }
           }
 

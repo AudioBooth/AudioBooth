@@ -35,7 +35,7 @@ struct TVCover: View {
   }
 
   @ViewBuilder
-  var progressOverlay: some View {
+  private var progressOverlay: some View {
     if let progress, progress > 0 {
       if progress > 0.99 {
         ZStack {
@@ -59,7 +59,7 @@ struct TVCover: View {
   }
 
   @ViewBuilder
-  var sequenceBadge: some View {
+  private var sequenceBadge: some View {
     if let sequence, !sequence.isEmpty {
       Text(verbatim: "#\(sequence)")
         .font(.caption2)

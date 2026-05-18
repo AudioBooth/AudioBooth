@@ -7,7 +7,7 @@ struct Marquee<Content: View>: View {
   var delay: Double = 1.0
 
   @State private var width: CGFloat = .zero
-  @State private var animate: Bool = false
+  @State private var animate = false
 
   init(isAnimating: Bool, @ViewBuilder content: () -> Content) {
     self.isAnimating = isAnimating
@@ -32,7 +32,7 @@ struct Marquee<Content: View>: View {
     }
   }
 
-  var marquee: some View {
+  private var marquee: some View {
     ScrollView(.horizontal) {
       HStack(spacing: 30) {
         content

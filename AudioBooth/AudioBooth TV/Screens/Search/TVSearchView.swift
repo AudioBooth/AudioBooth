@@ -12,7 +12,7 @@ struct TVSearchView: View {
 
   var body: some View {
     ScrollView(.vertical) {
-      if hasNoResults && !searchText.isEmpty && !model.isLoading {
+      if hasNoResults, !searchText.isEmpty, !model.isLoading {
         ContentUnavailableView.search(text: searchText)
       } else {
         VStack(alignment: .leading, spacing: 40) {
@@ -124,26 +124,12 @@ extension TVSearchView {
 
   @Observable
   class Model: ObservableObject {
-    var books: [BookItem]
-    var series: [SeriesItem]
-    var authors: [AuthorItem]
-    var suggestions: [String]
-    var isLoading: Bool
+    var books: [BookItem] = []
+    var series: [SeriesItem] = []
+    var authors: [AuthorItem] = []
+    var suggestions: [String] = []
+    var isLoading = false
 
     func onSearchChanged(_ query: String) {}
-
-    init(
-      books: [BookItem] = [],
-      series: [SeriesItem] = [],
-      authors: [AuthorItem] = [],
-      suggestions: [String] = [],
-      isLoading: Bool = false
-    ) {
-      self.books = books
-      self.series = series
-      self.authors = authors
-      self.suggestions = suggestions
-      self.isLoading = isLoading
-    }
   }
 }

@@ -75,37 +75,13 @@ final class TVSessionManager {
     else { return }
 
     lastSyncAt = Date.now
-
-    if session.isRemote {
-      do {
-        try await audiobookshelf.sessions.sync(
-          session.id,
-          timeListened: session.pendingListeningTime,
-          currentTime: session.currentTime
-        )
-        session.timeListening += session.pendingListeningTime
-        session.pendingListeningTime = 0
-        try session.save()
-      } catch {
-        AppLogger.session.error("Failed to sync session: \(error)")
-      }
-    }
+    await flushPending(session)
   }
 
   func closeSession() async {
     guard let session = current else { return }
 
-    if session.isRemote && session.pendingListeningTime > 0 {
-      try? await audiobookshelf.sessions.sync(
-        session.id,
-        timeListened: session.pendingListeningTime,
-        currentTime: session.currentTime
-      )
-      session.timeListening += session.pendingListeningTime
-      session.pendingListeningTime = 0
-      try? session.save()
-    }
-
+    await flushPending(session)
     if session.isRemote {
       try? await audiobookshelf.sessions.close(session.id)
     }
@@ -113,15 +89,29 @@ final class TVSessionManager {
     current = nil
   }
 
+  private func flushPending(_ session: PlaybackSession) async {
+    guard session.isRemote, session.pendingListeningTime > 0 else { return }
+    do {
+      try await audiobookshelf.sessions.sync(
+        session.id,
+        timeListened: session.pendingListeningTime,
+        currentTime: session.currentTime
+      )
+      session.timeListening += session.pendingListeningTime
+      session.pendingListeningTime = 0
+      try session.save()
+    } catch {
+      AppLogger.session.error("Failed to sync session: \(error)")
+    }
+  }
+
   func notifyPlaybackStopped() {
     inactivityTask?.cancel()
-    inactivityTask = Task {
-      do {
-        try await Task.sleep(for: .seconds(inactivityTimeout))
-        guard !Task.isCancelled else { return }
-        AppLogger.session.info("Inactivity timeout reached - closing session")
-        await closeSession()
-      } catch {}
+    inactivityTask = Task { [inactivityTimeout] in
+      try? await Task.sleep(for: .seconds(inactivityTimeout))
+      guard !Task.isCancelled else { return }
+      AppLogger.session.info("Inactivity timeout reached - closing session")
+      await closeSession()
     }
   }
 

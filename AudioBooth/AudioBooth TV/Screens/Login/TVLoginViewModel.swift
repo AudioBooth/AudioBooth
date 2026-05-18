@@ -10,7 +10,7 @@ final class TVLoginViewModel: TVLoginView.Model {
     guard !serverURL.isEmpty, !username.isEmpty else { return }
 
     var url = serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
-    if !url.hasPrefix("http://") && !url.hasPrefix("https://") {
+    if !url.hasPrefix("http://"), !url.hasPrefix("https://") {
       url = "http://\(url)"
     }
 
@@ -29,7 +29,7 @@ final class TVLoginViewModel: TVLoginView.Model {
         let bookLibraries = libraries.filter { $0.mediaType == .book }
 
         if bookLibraries.count == 1, let library = bookLibraries.first {
-          selectLibrary(library)
+          audiobookshelf.libraries.current = library
         } else {
           self.libraries = bookLibraries
           showLibraryPicker = true
@@ -43,10 +43,6 @@ final class TVLoginViewModel: TVLoginView.Model {
   }
 
   override func onLibrarySelected(_ library: Library) {
-    selectLibrary(library)
-  }
-
-  private func selectLibrary(_ library: Library) {
     audiobookshelf.libraries.current = library
   }
 }

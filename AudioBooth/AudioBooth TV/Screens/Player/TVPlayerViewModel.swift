@@ -17,55 +17,44 @@ final class TVPlayerViewModel: TVPlayerView.Model {
   private var item: (any PlayableItem)?
 
   private var chapters: [API.Book.Media.Chapter] = []
-  private var currentChapterIndex: Int = 0
+  private var currentChapterIndex = 0
+  private var lastProgressPersistAt = Date.distantPast
 
-  private let skipForwardInterval: TimeInterval = 30
-  private let skipBackwardInterval: TimeInterval = 15
-
+  private static let skipForwardInterval: TimeInterval = 30
+  private static let skipBackwardInterval: TimeInterval = 15
   private static let speedKey = "playbackSpeed"
   private static let presetsKey = "speedPresets"
   private static let defaultPresets: [Float] = [0.7, 1.0, 1.2, 1.5, 1.7, 2.0]
   private static let minSpeed: Float = 0.5
   private static let maxSpeed: Float = 3.5
   private static let speedStep: Float = 0.05
-  private let sharedDefaults = UserDefaults(suiteName: "group.me.jgrenier.audioBS")
+  private static let progressPersistInterval: TimeInterval = 15
+  private static let sharedDefaults = UserDefaults(suiteName: "group.me.jgrenier.audioBS")
 
   init(book: Book, startTime: TimeInterval? = nil) {
-    do {
-      self.mediaProgress = try MediaProgress.getOrCreate(for: book.id, duration: book.duration)
-    } catch {
-      fatalError("Failed to create MediaProgress for book \(book.id): \(error)")
-    }
+    mediaProgress =
+      (try? MediaProgress.getOrCreate(for: book.id, duration: book.duration))
+      ?? MediaProgress(bookID: book.id, duration: book.duration)
 
     if let startTime {
-      self.mediaProgress.currentTime = startTime
+      mediaProgress.currentTime = startTime
     }
 
-    self.chapters = book.chapters ?? []
+    chapters = book.chapters ?? []
 
-    let savedSpeed: Float
-    if let bookSpeed = mediaProgress.playbackSpeed, bookSpeed > 0 {
-      savedSpeed = Float(bookSpeed)
-    } else {
-      let fallback =
-        UserDefaults(suiteName: "group.me.jgrenier.audioBS")?.double(forKey: Self.speedKey)
-        ?? UserDefaults.standard.double(forKey: Self.speedKey)
-      savedSpeed = fallback > 0 ? Float(fallback) : 1.0
+    super.init()
+
+    id = book.id
+    title = book.title
+    author = book.authorName
+    narrator = book.media.metadata.narratorName
+    coverURL = book.coverURL(raw: true)
+    duration = book.duration
+    playbackSpeed = Self.savedSpeed(from: mediaProgress)
+    speedPresets = Self.loadPresets()
+    chapterItems = chapters.map {
+      TVPlayerView.ChapterItem(id: $0.id, title: $0.title, start: $0.start, end: $0.end)
     }
-
-    super.init(
-      id: book.id,
-      title: book.title,
-      author: book.authorName,
-      narrator: book.media.metadata.narratorName,
-      coverURL: book.coverURL(raw: true),
-      duration: book.duration,
-      playbackSpeed: savedSpeed,
-      speedPresets: Self.loadPresets(),
-      chapterItems: (book.chapters ?? []).map {
-        TVPlayerView.ChapterItem(id: $0.id, title: $0.title, start: $0.start, end: $0.end)
-      }
-    )
 
     updateChapterInfo()
     loadBackgroundColor()
@@ -78,9 +67,8 @@ final class TVPlayerViewModel: TVPlayerView.Model {
     }
   }
 
-  override func onDisappear() {}
-
   override func onStop() {
+    persistProgress()
     audioPlayer?.stop()
     nowPlaying?.clear()
     Task {
@@ -90,35 +78,30 @@ final class TVPlayerViewModel: TVPlayerView.Model {
 
   override func onPlayPauseTapped() {
     guard let audioPlayer else { return }
-    if audioPlayer.isPlaying {
-      audioPlayer.pause()
-    } else {
-      audioPlayer.resume()
-    }
+    audioPlayer.isPlaying ? audioPlayer.pause() : audioPlayer.resume()
   }
 
   override func onSkipForward() {
     guard let audioPlayer else { return }
-    let newTime = min(audioPlayer.time + skipForwardInterval, duration)
-    audioPlayer.seek(to: newTime)
+    audioPlayer.seek(to: min(audioPlayer.time + Self.skipForwardInterval, duration))
   }
 
   override func onSkipBackward() {
     guard let audioPlayer else { return }
-    let newTime = max(audioPlayer.time - skipBackwardInterval, 0)
-    audioPlayer.seek(to: newTime)
+    audioPlayer.seek(to: max(audioPlayer.time - Self.skipBackwardInterval, 0))
   }
 
   override func onPreviousChapter() {
-    guard currentChapterIndex > 0 else { return }
-    let chapter = chapters[currentChapterIndex - 1]
-    audioPlayer?.seek(to: chapter.start)
+    seekToChapter(at: currentChapterIndex - 1)
   }
 
   override func onNextChapter() {
-    guard currentChapterIndex < chapters.count - 1 else { return }
-    let chapter = chapters[currentChapterIndex + 1]
-    audioPlayer?.seek(to: chapter.start)
+    seekToChapter(at: currentChapterIndex + 1)
+  }
+
+  private func seekToChapter(at index: Int) {
+    guard chapters.indices.contains(index) else { return }
+    audioPlayer?.seek(to: chapters[index].start)
   }
 
   override func onSpeedIncrease() {
@@ -134,10 +117,17 @@ final class TVPlayerViewModel: TVPlayerView.Model {
   }
 
   private static func loadPresets() -> [Float] {
-    if let saved = UserDefaults.standard.array(forKey: presetsKey) as? [Double], !saved.isEmpty {
-      return saved.map { Float($0) }
+    guard let saved = UserDefaults.standard.array(forKey: presetsKey) as? [Double], !saved.isEmpty
+    else { return defaultPresets }
+    return saved.map { Float($0) }
+  }
+
+  private static func savedSpeed(from mediaProgress: MediaProgress) -> Float {
+    if let bookSpeed = mediaProgress.playbackSpeed, bookSpeed > 0 {
+      return Float(bookSpeed)
     }
-    return defaultPresets
+    let fallback = sharedDefaults?.double(forKey: speedKey) ?? UserDefaults.standard.double(forKey: speedKey)
+    return fallback > 0 ? Float(fallback) : 1.0
   }
 
   private func setSpeed(_ rawSpeed: Float) {
@@ -145,7 +135,7 @@ final class TVPlayerViewModel: TVPlayerView.Model {
     let clamped = min(max(rounded, Self.minSpeed), Self.maxSpeed)
     playbackSpeed = clamped
     mediaProgress.playbackSpeed = Double(clamped)
-    sharedDefaults?.set(clamped, forKey: Self.speedKey)
+    Self.sharedDefaults?.set(clamped, forKey: Self.speedKey)
     UserDefaults.standard.set(clamped, forKey: Self.speedKey)
     audioPlayer?.rate = clamped
   }
@@ -156,152 +146,129 @@ final class TVPlayerViewModel: TVPlayerView.Model {
 
   private func setupSession() async {
     isLoading = true
+    defer { isLoading = false }
 
-    do {
-      let playableItem = try await sessionManager.ensureSession(
-        itemID: id,
-        mediaProgress: mediaProgress
-      )
-      self.item = playableItem
-
-      let player = TVAudioPlayer(mediaProgress: mediaProgress)
-      self.audioPlayer = player
-      player.rate = playbackSpeed
-
-      let session = sessionManager.current
-      player.prepare(
-        tracks: playableItem.orderedTracks,
-        urlResolver: { track in
-          session?.url(for: track) ?? track.localPath
-        }
-      )
-
-      guard player.hasContent else {
-        isLoading = false
-        return
-      }
-
-      setupPlayerCallbacks(player)
-
-      nowPlaying = TVNowPlayingManager(
-        title: title,
-        author: author,
-        coverURL: coverURL,
-        currentTime: mediaProgress.currentTime,
-        duration: duration
-      )
-
-      nowPlaying?.configure(
-        player: player,
-        onPlay: { [weak self] in self?.audioPlayer?.resume() },
-        onPause: { [weak self] in self?.audioPlayer?.pause() },
-        onSkipForward: { [weak self] in self?.onSkipForward() },
-        onSkipBackward: { [weak self] in self?.onSkipBackward() },
-        onSeek: { [weak self] time in self?.audioPlayer?.seek(to: time) }
-      )
-
-      currentTime = mediaProgress.currentTime
-      progress = duration > 0 ? currentTime / duration : 0
-      updateChapterInfo()
-
-      isLoading = false
-    } catch {
-      AppLogger.player.error("Failed to setup session: \(error)")
-      isLoading = false
+    guard let playableItem = try? await sessionManager.ensureSession(itemID: id, mediaProgress: mediaProgress)
+    else {
+      AppLogger.player.error("Failed to setup session")
+      return
     }
-  }
+    item = playableItem
 
-  private func setupPlayerCallbacks(_ player: TVAudioPlayer) {
+    let player = TVAudioPlayer(mediaProgress: mediaProgress)
+    audioPlayer = player
+    player.rate = playbackSpeed
+
+    let session = sessionManager.current
+    player.prepare(tracks: playableItem.orderedTracks) { session?.url(for: $0) ?? $0.localPath }
+
+    guard player.hasContent else { return }
+
     player.events
-      .sink { [weak self] event in
-        guard let self else { return }
-        switch event {
-        case .timeUpdate(let time):
-          self.currentTime = time
-          self.progress = self.duration > 0 ? time / self.duration : 0
-          self.mediaProgress.currentTime = time
-          if let session = self.sessionManager.current {
-            session.pendingListeningTime += 0.5
-          }
-          self.updateChapterInfo()
-          self.syncProgressIfNeeded()
-
-        case .stateChanged(let state):
-          self.isPlaying = state == .playing
-          self.nowPlaying?.update()
-          if state == .playing {
-            self.sessionManager.notifyPlaybackStarted()
-          } else {
-            self.sessionManager.notifyPlaybackStopped()
-          }
-
-        case .finished:
-          self.isPlaying = false
-          self.mediaProgress.isFinished = true
-          Task {
-            await self.sessionManager.closeSession()
-          }
-
-        case .seek(let time):
-          self.currentTime = time
-          self.progress = self.duration > 0 ? time / self.duration : 0
-          self.mediaProgress.currentTime = time
-          self.updateChapterInfo()
-
-        case .stalled:
-          break
-
-        case .rateChanged(let rate):
-          self.playbackSpeed = rate
-
-        case .error:
-          self.isPlaying = false
-        }
-      }
+      .sink { [weak self] in self?.handle($0) }
       .store(in: &cancellables)
+    setupNowPlaying(for: player)
+
+    currentTime = mediaProgress.currentTime
+    progress = duration > 0 ? currentTime / duration : 0
+    updateChapterInfo()
   }
 
-  private func syncProgressIfNeeded() {
-    Task {
-      await sessionManager.syncProgress(currentTime: currentTime)
+  private func setupNowPlaying(for player: TVAudioPlayer) {
+    let manager = TVNowPlayingManager(
+      title: title,
+      author: author,
+      coverURL: coverURL,
+      currentTime: mediaProgress.currentTime,
+      duration: duration
+    )
+    manager.configure(
+      player: player,
+      onPlay: { [weak self] in self?.audioPlayer?.resume() },
+      onPause: { [weak self] in self?.audioPlayer?.pause() },
+      onSkipForward: { [weak self] in self?.onSkipForward() },
+      onSkipBackward: { [weak self] in self?.onSkipBackward() },
+      onSeek: { [weak self] in self?.audioPlayer?.seek(to: $0) }
+    )
+    nowPlaying = manager
+  }
+
+  private func handle(_ event: TVAudioPlayer.Event) {
+    switch event {
+    case .timeUpdate(let time):
+      updateTime(time)
+      sessionManager.current?.pendingListeningTime += 0.5
+      Task { await sessionManager.syncProgress(currentTime: currentTime) }
+      if Date.now.timeIntervalSince(lastProgressPersistAt) >= Self.progressPersistInterval {
+        persistProgress()
+      }
+
+    case .seek(let time):
+      updateTime(time)
+
+    case .stateChanged(let state):
+      let playing = state == .playing
+      if playing != isPlaying { persistProgress() }
+      isPlaying = playing
+      nowPlaying?.update()
+      playing ? sessionManager.notifyPlaybackStarted() : sessionManager.notifyPlaybackStopped()
+
+    case .finished:
+      isPlaying = false
+      try? MediaProgress.markAsFinished(for: id)
+      Task { await sessionManager.closeSession() }
+
+    case .rateChanged(let rate):
+      playbackSpeed = rate
+
+    case .error:
+      isPlaying = false
+
+    case .stalled:
+      break
     }
+  }
+
+  private func updateTime(_ time: TimeInterval) {
+    currentTime = time
+    progress = duration > 0 ? time / duration : 0
+    mediaProgress.currentTime = time
+    updateChapterInfo()
+  }
+
+  private func persistProgress() {
+    lastProgressPersistAt = Date.now
+    try? MediaProgress.updateProgress(
+      for: id,
+      currentTime: currentTime,
+      duration: duration,
+      progress: progress
+    )
   }
 
   private func updateChapterInfo() {
     guard !chapters.isEmpty else {
       hasPreviousChapter = false
       hasNextChapter = false
-      chapterProgress = progress
       chapterCurrentTime = currentTime
       chapterDuration = duration
+      chapterProgress = progress
       return
     }
 
     let time = currentTime
-    for (index, chapter) in chapters.enumerated() {
-      if time >= chapter.start && time < chapter.end {
-        currentChapterIndex = index
-        currentChapterTitle = chapter.title
-        hasPreviousChapter = index > 0
-        hasNextChapter = index < chapters.count - 1
-        let chapterLen = chapter.end - chapter.start
-        chapterCurrentTime = time - chapter.start
-        chapterDuration = chapterLen
-        chapterProgress = chapterLen > 0 ? chapterCurrentTime / chapterLen : 0
-        return
-      }
-    }
+    let index = chapters.firstIndex { time >= $0.start && time < $0.end } ?? chapters.count - 1
+    let chapter = chapters[index]
+    let chapterLen = chapter.end - chapter.start
+    let elapsed = min(max(time - chapter.start, 0), chapterLen)
 
-    if let last = chapters.last, time >= last.end {
-      currentChapterIndex = chapters.count - 1
-      currentChapterTitle = last.title
-      hasPreviousChapter = chapters.count > 1
-      hasNextChapter = false
-      let chapterLen = last.end - last.start
-      chapterCurrentTime = chapterLen
-      chapterDuration = chapterLen
-      chapterProgress = 1
-    }
+    currentChapterIndex = index
+    currentChapterTitle = chapter.title
+    hasPreviousChapter = index > 0
+    hasNextChapter = index < chapters.count - 1
+    chapterCurrentTime = elapsed
+    chapterDuration = chapterLen
+    chapterProgress = chapterLen > 0 ? elapsed / chapterLen : 0
   }
 
   private func loadBackgroundColor() {

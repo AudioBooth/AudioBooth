@@ -40,16 +40,12 @@ struct TVSettingsView: View {
       }
 
       HStack(spacing: 30) {
-        Button {
-          model.onClearCacheTapped()
-        } label: {
+        Button(action: model.onClearCacheTapped) {
           Label("Clear Image Cache (\(model.cacheSize))", systemImage: "sparkles")
         }
         .disabled(model.isClearingCache)
 
-        Button(role: .destructive) {
-          model.onLogoutTapped()
-        } label: {
+        Button(role: .destructive, action: model.onLogoutTapped) {
           Label("Log Out", systemImage: "rectangle.portrait.and.arrow.right")
         }
       }
@@ -68,30 +64,16 @@ struct TVSettingsView: View {
 extension TVSettingsView {
   @Observable
   class Model: ObservableObject {
-    var libraries: [Library]
+    var libraries: [Library] = []
     var currentLibraryID: String?
-    var cacheSize: String
-    var isClearingCache: Bool
-    var showClearCacheConfirmation: Bool
+    var cacheSize = "0 bytes"
+    var isClearingCache = false
+    var showClearCacheConfirmation = false
 
     func onAppear() {}
     func onLibrarySelected(_ library: Library) {}
     func onLogoutTapped() {}
     func onClearCacheTapped() {}
     func onConfirmClearCache() {}
-
-    init(
-      libraries: [Library] = [],
-      currentLibraryID: String? = nil,
-      cacheSize: String = "0 bytes",
-      isClearingCache: Bool = false,
-      showClearCacheConfirmation: Bool = false
-    ) {
-      self.libraries = libraries
-      self.currentLibraryID = currentLibraryID
-      self.cacheSize = cacheSize
-      self.isClearingCache = isClearingCache
-      self.showClearCacheConfirmation = showClearCacheConfirmation
-    }
   }
 }

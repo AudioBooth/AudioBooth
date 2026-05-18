@@ -10,16 +10,16 @@ struct TVHomeView: View {
 
   var body: some View {
     Group {
-      if model.isLoading && model.sections.isEmpty {
+      if !model.sections.isEmpty {
+        content
+      } else if model.isLoading {
         ProgressView("Loading...")
-      } else if model.sections.isEmpty {
+      } else {
         ContentUnavailableView(
           "No Content",
           systemImage: "book.closed",
           description: Text("Nothing to show yet.")
         )
-      } else {
-        content
       }
     }
     .onAppear(perform: model.onAppear)
@@ -67,16 +67,14 @@ struct TVHomeView: View {
             .foregroundStyle(.secondary)
         }
       }
-
-      Spacer()
-        .frame(height: 24)
+      .padding(.bottom, 24)
 
       HStack(spacing: 20) {
         NavigationLink(value: hero.id) {
           Label("View Book", systemImage: "book")
         }
 
-        Button(action: { model.onPlayHero() }) {
+        Button(action: model.onPlayHero) {
           Label("Play", systemImage: "play.fill")
         }
       }
@@ -144,39 +142,32 @@ struct TVHomeView: View {
 
       ScrollView(.horizontal) {
         LazyHStack(spacing: 40) {
-          ForEach(section.items) { item in
-            if let series = item.seriesDestination {
-              NavigationLink(value: series) {
-                TVCover(url: item.coverURL, progress: item.progress, sequence: item.sequence)
-                  .hoverEffect(.highlight)
-                  .frame(width: 240, height: 240)
-
-                TVCardLabel(title: item.title, subtitle: item.subtitle, width: 240)
-              }
-            } else if let author = item.authorDestination {
-              NavigationLink(value: author) {
-                TVCover(url: item.coverURL, progress: item.progress, sequence: item.sequence)
-                  .hoverEffect(.highlight)
-                  .frame(width: 240, height: 240)
-
-                TVCardLabel(title: item.title, subtitle: item.subtitle, width: 240)
-              }
-            } else {
-              NavigationLink(value: item.id) {
-                TVCover(url: item.coverURL, progress: item.progress, sequence: item.sequence)
-                  .hoverEffect(.highlight)
-                  .frame(width: 240, height: 240)
-
-                TVCardLabel(title: item.title, subtitle: item.subtitle, width: 240)
-              }
-            }
-          }
+          ForEach(section.items, content: itemCard)
         }
         .padding(.horizontal, 60)
       }
       .scrollClipDisabled()
       .buttonStyle(.borderless)
       .focusSection()
+    }
+  }
+
+  @ViewBuilder
+  func itemCard(_ item: SectionItem) -> some View {
+    switch item.destination {
+    case .book(let id): cardLink(item: item, value: id)
+    case .series(let dest): cardLink(item: item, value: dest)
+    case .author(let dest): cardLink(item: item, value: dest)
+    }
+  }
+
+  func cardLink<Value: Hashable>(item: SectionItem, value: Value) -> some View {
+    NavigationLink(value: value) {
+      TVCover(url: item.coverURL, progress: item.progress, sequence: item.sequence)
+        .hoverEffect(.highlight)
+        .frame(width: 240, height: 240)
+
+      TVCardLabel(title: item.title, subtitle: item.subtitle, width: 240)
     }
   }
 }
@@ -206,8 +197,13 @@ extension TVHomeView {
     let coverURL: URL?
     let progress: Double?
     let sequence: String?
-    let seriesDestination: SeriesDestination?
-    let authorDestination: AuthorDestination?
+    let destination: Destination
+  }
+
+  enum Destination {
+    case book(id: String)
+    case series(SeriesDestination)
+    case author(AuthorDestination)
   }
 
   struct Section: Identifiable {
@@ -219,22 +215,12 @@ extension TVHomeView {
   @Observable
   class Model: ObservableObject {
     var heroItem: HeroItem?
-    var sections: [Section]
-    var isLoading: Bool
+    var sections: [Section] = []
+    var isLoading = false
 
     func onAppear() {}
     func refresh() {}
     func onPlayHero() {}
-
-    init(
-      heroItem: HeroItem? = nil,
-      sections: [Section] = [],
-      isLoading: Bool = false
-    ) {
-      self.heroItem = heroItem
-      self.sections = sections
-      self.isLoading = isLoading
-    }
   }
 }
 
@@ -245,21 +231,11 @@ struct FoldSnappingScrollTargetBehavior: ScrollTargetBehavior {
   func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
     guard showcaseHeight > 0 else { return }
 
-    if aboveFold && target.rect.minY < showcaseHeight * 0.3 {
-      return
-    }
+    let y = target.rect.minY
+    if aboveFold, y < showcaseHeight * 0.3 { return }
+    if !aboveFold, y > showcaseHeight { return }
 
-    if !aboveFold && target.rect.minY > showcaseHeight {
-      return
-    }
-
-    let showcaseRevealThreshold = showcaseHeight * 0.7
-    let snapToHideRange = showcaseRevealThreshold...showcaseHeight
-
-    if aboveFold || snapToHideRange.contains(target.rect.origin.y) {
-      target.rect.origin.y = showcaseHeight
-    } else {
-      target.rect.origin.y = 0
-    }
+    let snapToHideRange = (showcaseHeight * 0.7)...showcaseHeight
+    target.rect.origin.y = (aboveFold || snapToHideRange.contains(y)) ? showcaseHeight : 0
   }
 }
