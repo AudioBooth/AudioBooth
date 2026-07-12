@@ -10,9 +10,9 @@ struct AudioBoothTV: App {
     AppLogger.bootstrap()
     configureImagePipeline()
 
-    Audiobookshelf.shared.onServerSwitched = { serverID, serverURL in
+    Audiobookshelf.shared.onServerSwitched = { serverID, _ in
       do {
-        try ModelContextProvider.shared.switchToServer(serverID, serverURL: serverURL)
+        try ModelContextProvider.shared.switchToServer(serverID)
       } catch {
         AppLogger.general.error("Failed to switch database: \(error.localizedDescription)")
       }
@@ -20,7 +20,7 @@ struct AudioBoothTV: App {
 
     if let server = Audiobookshelf.shared.authentication.server {
       do {
-        try ModelContextProvider.shared.switchToServer(server.id, serverURL: server.baseURL)
+        try ModelContextProvider.shared.switchToServer(server.id)
       } catch {
         AppLogger.general.error("Failed to initialize database: \(error.localizedDescription)")
       }
@@ -35,8 +35,8 @@ struct AudioBoothTV: App {
 
   static func syncProgress() async {
     do {
-      let user = try await Audiobookshelf.shared.authentication.fetchMe()
-      for apiProgress in user.mediaProgress {
+      let authorize = try await Audiobookshelf.shared.authentication.authorize()
+      for apiProgress in authorize.user.mediaProgress {
         let progress = MediaProgress(from: apiProgress)
         try progress.save()
       }

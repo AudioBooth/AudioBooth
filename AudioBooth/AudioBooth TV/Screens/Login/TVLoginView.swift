@@ -89,6 +89,7 @@ extension TVLoginView {
     var error: String?
     var showLibraryPicker = false
     var libraries: [Library] = []
+    var onComplete: (() -> Void)?
 
     func onLoginTapped() {}
     func onLibrarySelected(_ library: Library) {}

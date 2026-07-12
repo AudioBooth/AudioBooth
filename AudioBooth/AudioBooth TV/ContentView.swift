@@ -47,6 +47,8 @@ struct ContentView: View {
   @State private var searchModel = TVSearchViewModel()
   @State private var settingsModel = TVSettingsViewModel()
   @State private var loginModel = TVLoginViewModel()
+  @State private var serverPickerModel = TVServerPickerViewModel()
+  @State private var needsServerSelection = Audiobookshelf.shared.authentication.servers.count > 1
 
   @State private var homePath = NavigationPath()
   @State private var libraryPath = NavigationPath()
@@ -55,7 +57,17 @@ struct ContentView: View {
 
   var body: some View {
     Group {
-      if authentication.isAuthenticated, libraries.current != nil {
+      if needsServerSelection {
+        TVServerPickerView(model: serverPickerModel)
+          .onAppear {
+            serverPickerModel.onComplete = {
+              homeModel = TVHomeViewModel()
+              libraryModel = TVLibraryViewModel()
+              searchModel = TVSearchViewModel()
+              needsServerSelection = false
+            }
+          }
+      } else if authentication.isAuthenticated, libraries.current != nil {
         TabView(selection: $selectedTab) {
           Tab("Home", systemImage: "house", value: 0) {
             NavigationStack(path: $homePath) {

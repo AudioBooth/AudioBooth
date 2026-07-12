@@ -30,6 +30,7 @@ final class TVLoginViewModel: TVLoginView.Model {
 
         if bookLibraries.count == 1, let library = bookLibraries.first {
           audiobookshelf.libraries.current = library
+          onComplete?()
         } else {
           self.libraries = bookLibraries
           showLibraryPicker = true
@@ -44,5 +45,6 @@ final class TVLoginViewModel: TVLoginView.Model {
 
   override func onLibrarySelected(_ library: Library) {
     audiobookshelf.libraries.current = library
+    onComplete?()
   }
 }
