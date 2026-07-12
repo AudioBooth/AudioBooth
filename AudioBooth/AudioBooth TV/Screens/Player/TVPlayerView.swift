@@ -288,7 +288,7 @@ struct TVPlayerView: View {
       List {
         Section {
           ForEach(model.chapterItems) { chapter in
-            let isCurrent = chapter.title == model.currentChapterTitle
+            let isCurrent = chapter.id == model.currentChapterID
             Button {
               model.onChapterSelected(chapter)
               isShowingChapters = false
@@ -338,6 +338,7 @@ extension TVPlayerView {
     var playbackSpeed: Float = 1.0
     var speedPresets: [Float] = []
     var currentChapterTitle: String?
+    var currentChapterID: Int?
     var hasPreviousChapter = false
     var hasNextChapter = false
     var backgroundColor: Color = .black

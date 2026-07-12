@@ -11,10 +11,9 @@ final class TVBookDetailsViewModel: TVBookDetailsView.Model {
   private let bookID: String
   private var book: Book?
 
-  init(bookID: String, scrollToCurrentChapter: Bool = false) {
+  init(bookID: String) {
     self.bookID = bookID
     super.init()
-    self.scrollToCurrentChapter = scrollToCurrentChapter
   }
 
   override func onAppear() {

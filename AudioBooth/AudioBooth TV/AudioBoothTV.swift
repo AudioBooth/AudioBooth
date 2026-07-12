@@ -8,7 +8,6 @@ import SwiftUI
 struct AudioBoothTV: App {
   init() {
     AppLogger.bootstrap()
-    configureImagePipeline()
 
     Audiobookshelf.shared.onServerSwitched = { serverID, _ in
       do {
@@ -25,6 +24,8 @@ struct AudioBoothTV: App {
         AppLogger.general.error("Failed to initialize database: \(error.localizedDescription)")
       }
     }
+
+    configureImagePipeline()
   }
 
   var body: some Scene {
@@ -46,12 +47,15 @@ struct AudioBoothTV: App {
   }
 
   private func configureImagePipeline() {
-    let config = URLSessionConfiguration.default
+    let config = DataLoader.defaultConfiguration
+    config.urlCache = nil
+    config.httpAdditionalHeaders = Audiobookshelf.shared.authentication.server?.customHeaders
     config.timeoutIntervalForResource = 300
     config.timeoutIntervalForRequest = 60
 
-    let dataLoader = DataLoader(configuration: config)
-    let pipeline = ImagePipeline(configuration: .init(dataLoader: dataLoader))
-    ImagePipeline.shared = pipeline
+    ImagePipeline.shared = ImagePipeline {
+      $0.dataLoader = DataLoader(configuration: config)
+      $0.dataCache = try? DataCache(name: "me.jgrenier.audioBS.images")
+    }
   }
 }

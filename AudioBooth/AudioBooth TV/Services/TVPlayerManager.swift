@@ -6,8 +6,6 @@ final class TVPlayerManager: ObservableObject {
 
   @Published var current: TVPlayerView.Model?
   @Published var isShowingPlayer = false
-  @Published var bookIDForDetails: String?
-  var scrollToCurrentChapter = false
 
   private init() {}
 

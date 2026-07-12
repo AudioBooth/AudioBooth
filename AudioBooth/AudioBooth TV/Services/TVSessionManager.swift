@@ -17,7 +17,8 @@ final class TVSessionManager {
 
   func ensureSession(
     itemID: String,
-    mediaProgress: MediaProgress
+    mediaProgress: MediaProgress,
+    preferServerTime: Bool = true
   ) async throws -> any PlayableItem {
     if let current, current.libraryItemID != itemID {
       self.current = nil
@@ -43,7 +44,7 @@ final class TVSessionManager {
       throw SessionError.failedToCreateSession
     }
 
-    if playSession.currentTime > mediaProgress.currentTime {
+    if preferServerTime, playSession.currentTime > mediaProgress.currentTime {
       mediaProgress.currentTime = playSession.currentTime
     }
 
@@ -81,12 +82,15 @@ final class TVSessionManager {
   func closeSession() async {
     guard let session = current else { return }
 
+    try? session.save()
     await flushPending(session)
     if session.isRemote {
       try? await audiobookshelf.sessions.close(session.id)
     }
 
-    current = nil
+    if current === session {
+      current = nil
+    }
   }
 
   private func flushPending(_ session: PlaybackSession) async {

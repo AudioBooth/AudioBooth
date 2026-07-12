@@ -136,7 +136,6 @@ extension TVBookDetailsView {
     var currentTime: Double = 0
     var chapters: [ChapterItem] = []
     var isLoading = true
-    var scrollToCurrentChapter = false
 
     var formattedDuration: String {
       Duration.seconds(duration).formatted(.units(allowed: [.hours, .minutes], width: .narrow))

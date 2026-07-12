@@ -1,10 +1,6 @@
 import API
 import SwiftUI
 
-struct BookChapterDestination: Hashable {
-  let bookID: String
-}
-
 extension View {
   @ViewBuilder
   func bookNavigationDestinations(includeBrowse: Bool = false) -> some View {
@@ -72,9 +68,6 @@ struct ContentView: View {
           Tab("Home", systemImage: "house", value: 0) {
             NavigationStack(path: $homePath) {
               TVHomeView(model: homeModel)
-                .navigationDestination(for: BookChapterDestination.self) { dest in
-                  TVBookDetailsView(model: TVBookDetailsViewModel(bookID: dest.bookID, scrollToCurrentChapter: true))
-                }
                 .bookNavigationDestinations(includeBrowse: true)
             }
           }
@@ -126,20 +119,6 @@ struct ContentView: View {
           if let model = playerManager.current {
             TVPlayerView(model: model, autoFocusPlay: true)
           }
-        }
-        .onChange(of: playerManager.bookIDForDetails) {
-          guard let bookID = playerManager.bookIDForDetails else { return }
-          let scrollToChapter = playerManager.scrollToCurrentChapter
-          playerManager.bookIDForDetails = nil
-          playerManager.scrollToCurrentChapter = false
-          playerManager.isShowingPlayer = false
-          homePath = NavigationPath()
-          if scrollToChapter {
-            homePath.append(BookChapterDestination(bookID: bookID))
-          } else {
-            homePath.append(bookID)
-          }
-          selectedTab = 0
         }
       } else {
         TVLoginView(model: loginModel)

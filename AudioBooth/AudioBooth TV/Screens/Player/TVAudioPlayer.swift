@@ -24,8 +24,9 @@ final class TVAudioPlayer {
 
   private let player = AVPlayer()
   private let mediaProgress: MediaProgress
+  private let headers: [String: String]?
   private var tracks: [Track] = []
-  private var trackURLs: [URL] = []
+  private var urlResolver: (Track) -> URL? = { _ in nil }
   private(set) var currentTrackIndex: Int = 0
   private var isPrepared: Bool = false
   private var timeObserver: Any?
@@ -53,7 +54,7 @@ final class TVAudioPlayer {
   }
 
   var hasContent: Bool {
-    !trackURLs.isEmpty
+    !tracks.isEmpty
   }
 
   var rate: Float {
@@ -67,8 +68,9 @@ final class TVAudioPlayer {
     }
   }
 
-  init(mediaProgress: MediaProgress) {
+  init(mediaProgress: MediaProgress, headers: [String: String]? = nil) {
     self.mediaProgress = mediaProgress
+    self.headers = headers
     player.allowsExternalPlayback = false
     setupObservers()
   }
@@ -77,13 +79,10 @@ final class TVAudioPlayer {
     removeTimeObserver()
   }
 
-  func prepare(tracks: [Track], urlResolver: (Track) -> URL?) {
-    let resolved = tracks.compactMap { track -> (Track, URL)? in
-      urlResolver(track).map { (track, $0) }
-    }
-    self.tracks = resolved.map(\.0)
-    trackURLs = resolved.map(\.1)
-    isPrepared = !trackURLs.isEmpty
+  func prepare(tracks: [Track], urlResolver: @escaping (Track) -> URL?) {
+    self.tracks = tracks.filter { urlResolver($0) != nil }
+    self.urlResolver = urlResolver
+    isPrepared = !self.tracks.isEmpty
     addTimeObserver()
   }
 
@@ -98,7 +97,7 @@ final class TVAudioPlayer {
     }
     if isPrepared {
       isPrepared = false
-      guard !trackURLs.isEmpty else {
+      guard !tracks.isEmpty else {
         events.send(.error(nil))
         return
       }
@@ -139,7 +138,7 @@ final class TVAudioPlayer {
     }
 
     currentTrackIndex = targetIndex
-    guard targetIndex < trackURLs.count else { return }
+    guard targetIndex < tracks.count else { return }
     loadTrack(at: targetIndex, seekTo: offset, autoPlay: isPlaying)
     events.send(.seek(time))
   }
@@ -147,9 +146,13 @@ final class TVAudioPlayer {
 
 private extension TVAudioPlayer {
   func loadTrack(at index: Int, seekTo offset: TimeInterval, autoPlay: Bool) {
-    guard index < trackURLs.count else { return }
+    guard index < tracks.count else { return }
+    guard let url = urlResolver(tracks[index]) else {
+      events.send(.error(nil))
+      return
+    }
 
-    let item = AVPlayerItem(url: trackURLs[index])
+    let item = AVPlayerItem(url: url, headers: headers)
     observeItem(item)
     player.replaceCurrentItem(with: item)
 
@@ -259,5 +262,16 @@ private extension AVPlayer {
   var currentSeconds: TimeInterval {
     let seconds = currentTime().seconds
     return seconds.isNaN ? 0 : seconds
+  }
+}
+
+private extension AVPlayerItem {
+  convenience init(url: URL, headers: [String: String]?) {
+    if !url.isFileURL, let headers, !headers.isEmpty {
+      let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
+      self.init(asset: asset)
+    } else {
+      self.init(asset: AVURLAsset(url: url))
+    }
   }
 }

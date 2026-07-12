@@ -18,7 +18,10 @@ final class TVPlayerViewModel: TVPlayerView.Model {
 
   private var chapters: [API.Book.Media.Chapter] = []
   private var currentChapterIndex = 0
-  private var lastProgressPersistAt = Date.distantPast
+  private var lastSyncedTime: TimeInterval = 0
+  private var lastPlaybackAt: Date?
+  private var hasExplicitStartTime = false
+  private var isRecreatingSession = false
 
   private static let skipForwardInterval: TimeInterval = 30
   private static let skipBackwardInterval: TimeInterval = 15
@@ -28,7 +31,6 @@ final class TVPlayerViewModel: TVPlayerView.Model {
   private static let minSpeed: Float = 0.5
   private static let maxSpeed: Float = 3.5
   private static let speedStep: Float = 0.05
-  private static let progressPersistInterval: TimeInterval = 15
   private static let sharedDefaults = UserDefaults(suiteName: "group.me.jgrenier.audioBS")
 
   init(book: Book, startTime: TimeInterval? = nil) {
@@ -38,6 +40,7 @@ final class TVPlayerViewModel: TVPlayerView.Model {
 
     if let startTime {
       mediaProgress.currentTime = startTime
+      hasExplicitStartTime = true
     }
 
     chapters = book.chapters ?? []
@@ -148,19 +151,28 @@ final class TVPlayerViewModel: TVPlayerView.Model {
     isLoading = true
     defer { isLoading = false }
 
-    guard let playableItem = try? await sessionManager.ensureSession(itemID: id, mediaProgress: mediaProgress)
+    guard
+      let playableItem = try? await sessionManager.ensureSession(
+        itemID: id,
+        mediaProgress: mediaProgress,
+        preferServerTime: !hasExplicitStartTime
+      )
     else {
       AppLogger.player.error("Failed to setup session")
       return
     }
     item = playableItem
 
-    let player = TVAudioPlayer(mediaProgress: mediaProgress)
+    let player = TVAudioPlayer(
+      mediaProgress: mediaProgress,
+      headers: audiobookshelf.authentication.server?.customHeaders
+    )
     audioPlayer = player
     player.rate = playbackSpeed
 
-    let session = sessionManager.current
-    player.prepare(tracks: playableItem.orderedTracks) { session?.url(for: $0) ?? $0.localPath }
+    player.prepare(tracks: playableItem.orderedTracks) { [sessionManager] in
+      sessionManager.current?.url(for: $0) ?? $0.localPath
+    }
 
     guard player.hasContent else { return }
 
@@ -197,10 +209,9 @@ final class TVPlayerViewModel: TVPlayerView.Model {
     switch event {
     case .timeUpdate(let time):
       updateTime(time)
-      sessionManager.current?.pendingListeningTime += 0.5
-      Task { await sessionManager.syncProgress(currentTime: currentTime) }
-      if Date.now.timeIntervalSince(lastProgressPersistAt) >= Self.progressPersistInterval {
-        persistProgress()
+      if abs(time - lastSyncedTime) >= 10 {
+        lastSyncedTime = time
+        updateMediaProgress()
       }
 
     case .seek(let time):
@@ -210,6 +221,13 @@ final class TVPlayerViewModel: TVPlayerView.Model {
       let playing = state == .playing
       if playing != isPlaying { persistProgress() }
       isPlaying = playing
+      if playing {
+        lastPlaybackAt = Date()
+      } else {
+        accrueListeningTime()
+        lastPlaybackAt = nil
+        Task { await sessionManager.syncProgress(currentTime: currentTime) }
+      }
       nowPlaying?.update()
       playing ? sessionManager.notifyPlaybackStarted() : sessionManager.notifyPlaybackStopped()
 
@@ -223,9 +241,47 @@ final class TVPlayerViewModel: TVPlayerView.Model {
 
     case .error:
       isPlaying = false
+      if sessionManager.current == nil {
+        recreateSession()
+      }
 
     case .stalled:
       break
+    }
+  }
+
+  private func updateMediaProgress() {
+    if isPlaying, sessionManager.current == nil {
+      recreateSession()
+      return
+    }
+
+    accrueListeningTime()
+    persistProgress()
+    Task { await sessionManager.syncProgress(currentTime: currentTime) }
+  }
+
+  private func accrueListeningTime() {
+    guard let lastPlaybackAt else { return }
+    let now = Date()
+    let elapsed = now.timeIntervalSince(lastPlaybackAt)
+    if elapsed > 0 {
+      sessionManager.current?.pendingListeningTime += elapsed
+    }
+    self.lastPlaybackAt = now
+  }
+
+  private func recreateSession() {
+    guard !isRecreatingSession else { return }
+    isRecreatingSession = true
+    AppLogger.player.warning("Playback active with no session - recreating session")
+    Task {
+      defer { isRecreatingSession = false }
+      _ = try? await sessionManager.ensureSession(
+        itemID: id,
+        mediaProgress: mediaProgress,
+        preferServerTime: false
+      )
     }
   }
 
@@ -237,7 +293,6 @@ final class TVPlayerViewModel: TVPlayerView.Model {
   }
 
   private func persistProgress() {
-    lastProgressPersistAt = Date.now
     try? MediaProgress.updateProgress(
       for: id,
       currentTime: currentTime,
@@ -250,6 +305,7 @@ final class TVPlayerViewModel: TVPlayerView.Model {
     guard !chapters.isEmpty else {
       hasPreviousChapter = false
       hasNextChapter = false
+      currentChapterID = nil
       chapterCurrentTime = currentTime
       chapterDuration = duration
       chapterProgress = progress
@@ -264,6 +320,7 @@ final class TVPlayerViewModel: TVPlayerView.Model {
 
     currentChapterIndex = index
     currentChapterTitle = chapter.title
+    currentChapterID = chapter.id
     hasPreviousChapter = index > 0
     hasNextChapter = index < chapters.count - 1
     chapterCurrentTime = elapsed
