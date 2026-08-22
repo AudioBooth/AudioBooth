@@ -5,6 +5,20 @@ import Models
 
 final class TVLoginViewModel: TVLoginView.Model {
   private let audiobookshelf = Audiobookshelf.shared
+  private let existingServerID: String?
+
+  init(existingServerID: String? = nil) {
+    self.existingServerID = existingServerID
+
+    super.init()
+
+    guard let existingServerID, let server = audiobookshelf.authentication.servers[existingServerID] else {
+      return
+    }
+
+    serverURL = server.baseURL.absoluteString
+    username = server.username ?? ""
+  }
 
   override func onLoginTapped() {
     guard !serverURL.isEmpty, !username.isEmpty else { return }
@@ -22,18 +36,24 @@ final class TVLoginViewModel: TVLoginView.Model {
         let serverID = try await audiobookshelf.authentication.login(
           serverURL: url,
           username: username,
-          password: password
+          password: password,
+          existingServerID: existingServerID
         )
         try await audiobookshelf.switchToServer(serverID)
-        let libraries = try await audiobookshelf.libraries.fetch()
-        let bookLibraries = libraries.filter { $0.mediaType == .book }
 
-        if bookLibraries.count == 1, let library = bookLibraries.first {
-          audiobookshelf.libraries.current = library
+        if audiobookshelf.libraries.current != nil {
           onComplete?()
         } else {
-          self.libraries = bookLibraries
-          showLibraryPicker = true
+          let libraries = try await audiobookshelf.libraries.fetch()
+          let bookLibraries = libraries.filter { $0.mediaType == .book }
+
+          if bookLibraries.count == 1, let library = bookLibraries.first {
+            audiobookshelf.libraries.current = library
+            onComplete?()
+          } else {
+            self.libraries = bookLibraries
+            showLibraryPicker = true
+          }
         }
       } catch {
         self.error = error.localizedDescription

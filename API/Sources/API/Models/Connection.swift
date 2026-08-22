@@ -104,6 +104,10 @@ public struct JWT {
 
   public let exp: TimeInterval?
   public let type: Category
+  public let userID: String?
+  public let username: String?
+
+  public var identity: String? { username ?? userID }
 
   public init?(_ token: String) {
     let parts = token.split(separator: ".")
@@ -126,5 +130,7 @@ public struct JWT {
 
     self.exp = json["exp"] as? TimeInterval
     self.type = (json["type"] as? String).flatMap(Category.init) ?? .unknown
+    self.userID = json["userId"] as? String
+    self.username = json["username"] as? String
   }
 }

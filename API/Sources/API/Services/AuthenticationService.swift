@@ -34,11 +34,7 @@ public final class AuthenticationService: ObservableObject {
 
   public private(set) var server: Server? {
     didSet {
-      if let server {
-        UserDefaults.standard.set(server.id, forKey: Keys.activeServerID)
-      } else {
-        UserDefaults.standard.removeObject(forKey: Keys.activeServerID)
-      }
+      persistActiveServerID(server?.id)
       refreshRedactedHosts()
       audiobookshelf.setupNetworkService()
     }
@@ -56,12 +52,28 @@ public final class AuthenticationService: ObservableObject {
       self.connections = decoded
       self.servers = decoded.mapValues { Server(connection: $0) }
 
-      if let activeServerID = UserDefaults.standard.string(forKey: Keys.activeServerID) {
-        self.server = servers[activeServerID]
-      }
+      let storedActiveServerID =
+        (try? keychain.string(forKey: Keys.activeServerID))
+        ?? UserDefaults.standard.string(forKey: Keys.activeServerID)
+
+      collapseDuplicateConnections(preferring: storedActiveServerID)
+
+      let activeServer = storedActiveServerID.flatMap { servers[$0] } ?? preferredServer()
+      self.server = activeServer
+      persistActiveServerID(activeServer?.id)
     }
 
     refreshRedactedHosts()
+  }
+
+  private func persistActiveServerID(_ serverID: String?) {
+    if let serverID {
+      UserDefaults.standard.set(serverID, forKey: Keys.activeServerID)
+      try? keychain.set(serverID, forKey: Keys.activeServerID)
+    } else {
+      UserDefaults.standard.removeObject(forKey: Keys.activeServerID)
+      try? keychain.deleteItem(forKey: Keys.activeServerID)
+    }
   }
 
   public func login(
@@ -102,7 +114,8 @@ public final class AuthenticationService: ObservableObject {
       serverURL: baseURL,
       token: authToken,
       customHeaders: customHeaders,
-      existingServerID: existingServerID
+      existingServerID: existingServerID,
+      username: response.value.user.username ?? username
     )
     servers[connectionID]?.update(with: response.value)
     return connectionID
@@ -167,7 +180,8 @@ public final class AuthenticationService: ObservableObject {
         serverURL: baseURL,
         token: authToken,
         customHeaders: customHeaders,
-        existingServerID: existingServerID
+        existingServerID: existingServerID,
+        username: response.value.user.username
       )
       servers[connectionID]?.update(with: response.value)
       return connectionID
@@ -192,12 +206,36 @@ public final class AuthenticationService: ObservableObject {
     ImagePipeline.shared = .audioBooth(customHeaders: newServer.customHeaders)
   }
 
-  public func restoreConnection(_ connection: Connection) {
-    connections[connection.id] = connection
+  @discardableResult
+  public func restoreConnection(_ connection: Connection) -> String {
+    let matchedServerID = matchingConnectionID(
+      serverURL: connection.serverURL,
+      token: connection.token,
+      username: nil
+    )
 
-    let restoredServer = Server(connection: connection)
-    servers[connection.id] = restoredServer
+    let resolved: Connection
+    if let matchedServerID, matchedServerID != connection.id {
+      resolved = Connection(
+        id: matchedServerID,
+        serverURL: connection.serverURL,
+        token: connection.token,
+        customHeaders: connection.customHeaders,
+        alias: connection.alias ?? servers[matchedServerID]?.alias,
+        alternativeURL: connection.alternativeURL ?? servers[matchedServerID]?.alternativeURL,
+        isUsingAlternativeURL: connection.isUsingAlternativeURL
+      )
+    } else {
+      resolved = connection
+    }
+
+    connections[resolved.id] = resolved
+
+    let restoredServer = Server(connection: resolved)
+    servers[resolved.id] = restoredServer
     server = restoredServer
+
+    return resolved.id
   }
 
   public func verifyRoute(_ url: URL, for serverID: String) async throws {
@@ -274,21 +312,147 @@ public final class AuthenticationService: ObservableObject {
     }
   }
 
+  private func normalizedURL(_ url: URL) -> String {
+    var value = url.absoluteString.lowercased()
+    while value.hasSuffix("/") { value.removeLast() }
+    return value
+  }
+
+  private func tokenIdentity(_ token: Credentials) -> String? {
+    switch token {
+    case .legacy(let value):
+      return JWT(value)?.identity
+    case .apiKey(let key):
+      return JWT(key)?.identity
+    case .bearer(let accessToken, let refreshToken, _, let legacyToken):
+      return JWT(accessToken)?.identity
+        ?? JWT(refreshToken)?.identity
+        ?? legacyToken.flatMap { JWT($0)?.identity }
+    }
+  }
+
+  private func connectionIdentity(_ connection: Connection) -> String? {
+    tokenIdentity(connection.token) ?? servers[connection.id]?.username
+  }
+
+  private func isUnusable(_ token: Credentials) -> Bool {
+    switch token {
+    case .legacy(let value):
+      return value.isEmpty
+    case .apiKey(let key):
+      return key.isEmpty
+    case .bearer(let accessToken, let refreshToken, _, let legacyToken):
+      return accessToken.isEmpty && refreshToken.isEmpty && (legacyToken ?? "").isEmpty
+    }
+  }
+
+  private func tokenRank(_ token: Credentials) -> TimeInterval {
+    switch token {
+    case .legacy, .apiKey:
+      return .greatestFiniteMagnitude
+    case .bearer(_, let refreshToken, let expiresAt, _):
+      return refreshToken.isEmpty ? -1 : expiresAt
+    }
+  }
+
+  private func preferredServer() -> Server? {
+    connections.values
+      .sorted { isPreferred($0, over: $1, activeServerID: nil) }
+      .first
+      .flatMap { servers[$0.id] }
+  }
+
+  private func isPreferred(_ left: Connection, over right: Connection, activeServerID: String?) -> Bool {
+    let leftUsable = !isUnusable(left.token)
+    let rightUsable = !isUnusable(right.token)
+    if leftUsable != rightUsable { return leftUsable }
+
+    let leftActive = left.id == activeServerID
+    let rightActive = right.id == activeServerID
+    if leftActive != rightActive { return leftActive }
+
+    let leftRank = tokenRank(left.token)
+    let rightRank = tokenRank(right.token)
+    return leftRank == rightRank ? left.id < right.id : leftRank > rightRank
+  }
+
+  private func matchingConnectionID(serverURL: URL, token: Credentials, username: String?) -> String? {
+    guard let identity = username ?? tokenIdentity(token) else { return nil }
+    let target = normalizedURL(serverURL)
+
+    return connections.values.first { connection in
+      normalizedURL(connection.serverURL) == target && connectionIdentity(connection) == identity
+    }?.id
+  }
+
+  private func collapseDuplicateConnections(preferring activeServerID: String?) {
+    var removableIDs: Set<String> = []
+
+    let groupedByURL = Dictionary(grouping: connections.values, by: { normalizedURL($0.serverURL) })
+    for group in groupedByURL.values where group.count > 1 {
+      guard group.contains(where: { !isUnusable($0.token) }) else { continue }
+      for connection in group where isUnusable(connection.token) && connection.id != activeServerID {
+        removableIDs.insert(connection.id)
+      }
+    }
+
+    let remaining = connections.values.filter { !removableIDs.contains($0.id) }
+    let groupedByIdentity = Dictionary(grouping: remaining) { connection -> String in
+      guard let identity = connectionIdentity(connection) else { return connection.id }
+      return "\(normalizedURL(connection.serverURL))|\(identity)"
+    }
+
+    for group in groupedByIdentity.values where group.count > 1 {
+      let ordered = group.sorted { isPreferred($0, over: $1, activeServerID: activeServerID) }
+      guard let survivor = ordered.first else { continue }
+
+      for duplicate in ordered.dropFirst() {
+        adoptLibrarySelection(from: duplicate.id, to: survivor.id)
+        removableIDs.insert(duplicate.id)
+      }
+    }
+
+    guard !removableIDs.isEmpty else { return }
+
+    for serverID in removableIDs {
+      removeServer(serverID)
+    }
+
+    AppLogger.authentication.info("Removed \(removableIDs.count) duplicate connection(s)")
+  }
+
+  private func adoptLibrarySelection(from sourceID: String, to destinationID: String) {
+    guard let source = servers[sourceID]?.storage,
+      let destination = servers[destinationID]?.storage
+    else { return }
+
+    for key in [LibrariesService.Keys.library, LibrariesService.Keys.libraries] {
+      guard destination.data(forKey: key) == nil, let data = source.data(forKey: key) else { continue }
+      destination.set(data, forKey: key)
+    }
+  }
+
   private func upsertConnection(
     serverURL: URL,
     token: Credentials,
     customHeaders: [String: String],
-    existingServerID: String?
+    existingServerID: String?,
+    username: String?
   ) throws -> String {
-    if let existingServerID {
-      guard let existingServer = servers[existingServerID] else {
+    let matchedServerID =
+      existingServerID
+      ?? matchingConnectionID(serverURL: serverURL, token: token, username: username)
+
+    if let matchedServerID {
+      guard let existingServer = servers[matchedServerID] else {
         throw Audiobookshelf.AudiobookshelfError.networkError("Server not found")
       }
 
       existingServer.token = token
+      existingServer.customHeaders = customHeaders
 
       let updatedConnection = Connection(
-        id: existingServerID,
+        id: matchedServerID,
         serverURL: serverURL,
         token: token,
         customHeaders: customHeaders,
@@ -297,10 +461,10 @@ public final class AuthenticationService: ObservableObject {
       )
 
       var allConnections = connections
-      allConnections[existingServerID] = updatedConnection
+      allConnections[matchedServerID] = updatedConnection
       connections = allConnections
 
-      return existingServerID
+      return matchedServerID
     } else {
       let newConnection = Connection(
         serverURL: serverURL,
@@ -464,7 +628,8 @@ public final class AuthenticationService: ObservableObject {
       serverURL: baseURL,
       token: token,
       customHeaders: customHeaders,
-      existingServerID: existingServerID
+      existingServerID: existingServerID,
+      username: response.value.user.username
     )
     servers[connectionID]?.update(with: response.value)
     return connectionID
@@ -483,7 +648,9 @@ public final class AuthenticationService: ObservableObject {
         apiKey: token,
         customHeaders: customHeaders
       )
-      updateAlias(connectionID, alias: alias)
+      if let alias {
+        updateAlias(connectionID, alias: alias)
+      }
       try switchToServer(connectionID)
       return connectionID
 
@@ -498,8 +665,7 @@ public final class AuthenticationService: ObservableObject {
 
       _ = try await refreshToken(for: server)
 
-      restoreConnection(Connection(server))
-      return connection.id
+      return restoreConnection(Connection(server))
 
     case .access, .unknown, nil:
       throw Audiobookshelf.AudiobookshelfError.loginFailed("Unsupported token type")

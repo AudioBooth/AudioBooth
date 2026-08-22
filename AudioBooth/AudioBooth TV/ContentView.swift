@@ -44,6 +44,7 @@ struct ContentView: View {
   @State private var settingsModel = TVSettingsViewModel()
   @State private var loginModel = TVLoginViewModel()
   @State private var serverPickerModel = TVServerPickerViewModel()
+  @State private var authenticationBannerModel = TVAuthenticationBannerViewModel()
   @State private var needsServerSelection = Audiobookshelf.shared.authentication.servers.count > 1
 
   @State private var homePath = NavigationPath()
@@ -118,6 +119,17 @@ struct ContentView: View {
         .fullScreenCover(isPresented: $playerManager.isShowingPlayer) {
           if let model = playerManager.current {
             TVPlayerView(model: model, autoFocusPlay: true)
+          }
+        }
+        .safeAreaInset(edge: .bottom) {
+          if authentication.server?.status == .authenticationError || authenticationBannerModel.showSignIn {
+            TVAuthenticationBannerView(model: authenticationBannerModel)
+              .onAppear {
+                authenticationBannerModel.onReauthenticated = {
+                  homeModel.refresh()
+                  Task { await libraryModel.refresh() }
+                }
+              }
           }
         }
       } else {

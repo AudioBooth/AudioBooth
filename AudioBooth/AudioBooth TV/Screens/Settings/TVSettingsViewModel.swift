@@ -59,14 +59,24 @@ final class TVSettingsViewModel: TVSettingsView.Model {
 
     audiobookshelf.logout(serverID: server.id)
 
-    if wasActive, let nextServer = audiobookshelf.authentication.servers.values.first {
-      Task {
-        try? await audiobookshelf.switchToServer(nextServer.id)
-        audiobookshelf.libraries.objectWillChange.send()
-      }
+    guard wasActive, let nextServer = audiobookshelf.authentication.servers.values.first else {
+      refreshServers()
+      return
     }
 
-    refreshServers()
+    Task {
+      try? await audiobookshelf.switchToServer(nextServer.id)
+
+      if audiobookshelf.libraries.current == nil,
+        let fetched = try? await audiobookshelf.libraries.fetch(),
+        let library = fetched.first(where: { $0.mediaType == .book })
+      {
+        audiobookshelf.libraries.current = library
+      }
+
+      audiobookshelf.libraries.objectWillChange.send()
+      refreshServers()
+    }
   }
 
   override func onAddConnectionTapped() {
