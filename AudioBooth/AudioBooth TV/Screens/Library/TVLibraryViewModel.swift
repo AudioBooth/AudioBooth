@@ -43,6 +43,11 @@ final class TVLibraryViewModel: TVLibraryView.Model {
   }
 
   override func refresh() async {
+    await filters?.refresh()
+    await reload()
+  }
+
+  private func reload() async {
     currentPage = 0
     hasMorePages = true
     items.removeAll()
@@ -74,7 +79,7 @@ final class TVLibraryViewModel: TVLibraryView.Model {
       sortBy = newSort
       sortAscending = newAscending
       updateSummaries()
-      Task { await self.refresh() }
+      Task { await self.reload() }
     }
     return model
   }
@@ -85,7 +90,7 @@ final class TVLibraryViewModel: TVLibraryView.Model {
       guard let self else { return }
       currentFilter = newFilter
       updateSummaries()
-      Task { await self.refresh() }
+      Task { await self.reload() }
     }
     return model
   }

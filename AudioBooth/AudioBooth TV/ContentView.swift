@@ -99,6 +99,9 @@ struct ContentView: View {
             }
           }
         }
+        .task {
+          try? await Audiobookshelf.shared.filterData.fetch()
+        }
         .onChange(of: selectedTab) { oldTab, newTab in
           if newTab != 0 { homePath = NavigationPath() }
           if newTab != 1 { libraryPath = NavigationPath() }
@@ -115,6 +118,7 @@ struct ContentView: View {
           libraryPath = NavigationPath()
           searchPath = NavigationPath()
           selectedTab = 0
+          Task { try? await Audiobookshelf.shared.filterData.fetch() }
         }
         .fullScreenCover(isPresented: $playerManager.isShowingPlayer) {
           if let model = playerManager.current {

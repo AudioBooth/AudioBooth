@@ -8,23 +8,23 @@ final class TVFilterPickerViewModel: TVFilterPickerView.Model {
   var onSelect: ((TVLibraryFilter?) -> Void)?
 
   override func onAppear() {
-    if let cached = audiobookshelf.libraries.getCachedFilterData() {
+    if let cached = audiobookshelf.filterData.cached() {
       applyFilterData(cached)
-    }
-
-    Task {
-      do {
-        let data = try await audiobookshelf.libraries.fetchFilterData()
-        applyFilterData(data)
-      } catch {
-        AppLogger.general.error("Failed to fetch filter data: \(error.localizedDescription)")
-      }
     }
   }
 
   override func onFilterChanged(_ filter: TVLibraryFilter?) {
     selectedFilter = filter
     onSelect?(filter)
+  }
+
+  override func refresh() async {
+    do {
+      let data = try await audiobookshelf.filterData.fetch()
+      applyFilterData(data)
+    } catch {
+      AppLogger.general.error("Failed to fetch filter data: \(error.localizedDescription)")
+    }
   }
 
   private func applyFilterData(_ data: FilterData) {

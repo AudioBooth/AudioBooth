@@ -150,5 +150,6 @@ extension TVFilterPickerView {
 
     func onAppear() {}
     func onFilterChanged(_ filter: TVLibraryFilter?) {}
+    func refresh() async {}
   }
 }
