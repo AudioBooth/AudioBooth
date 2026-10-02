@@ -46,10 +46,10 @@ final class TVBookDetailsViewModel: TVBookDetailsView.Model {
       author = book.authorName
       narrator = book.media.metadata.narratorName
       coverURL = book.coverURL()
-      attributedDescription = Self.makeAttributedDescription(from: book.description ?? book.descriptionPlain)
+      descriptionParagraphs = Self.makeDescriptionParagraphs(from: book.description ?? book.descriptionPlain)
       duration = book.duration
 
-      if let mediaProgress = try? await audiobookshelf.libraries.fetchMediaProgress(bookID: bookID) {
+      if let mediaProgress = try? await audiobookshelf.progress.fetch(bookID: bookID) {
         progress = mediaProgress.progress
         currentTime = mediaProgress.currentTime
       }
@@ -68,8 +68,8 @@ final class TVBookDetailsViewModel: TVBookDetailsView.Model {
     isLoading = false
   }
 
-  private static func makeAttributedDescription(from text: String?) -> AttributedString? {
-    guard let text, !text.isEmpty else { return nil }
+  private static func makeDescriptionParagraphs(from text: String?) -> [AttributedString] {
+    guard let text, !text.isEmpty else { return [] }
     guard
       let nsAttributed = try? NSAttributedString(
         data: Data(text.utf8),
@@ -80,15 +80,11 @@ final class TVBookDetailsViewModel: TVBookDetailsView.Model {
         documentAttributes: nil
       )
     else {
-      return AttributedString(text)
+      return text.components(separatedBy: .newlines)
+        .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        .map { AttributedString($0) }
     }
     let mutable = NSMutableAttributedString(attributedString: nsAttributed)
-    while mutable.length > 0,
-      let last = mutable.string.unicodeScalars.last,
-      CharacterSet.whitespacesAndNewlines.contains(last)
-    {
-      mutable.deleteCharacters(in: NSRange(location: mutable.length - 1, length: 1))
-    }
     let fullRange = NSRange(location: 0, length: mutable.length)
     let baseFont = UIFont.preferredFont(forTextStyle: .body)
     mutable.enumerateAttribute(.font, in: fullRange) { value, range, _ in
@@ -98,6 +94,12 @@ final class TVBookDetailsViewModel: TVBookDetailsView.Model {
     }
     mutable.removeAttribute(.foregroundColor, range: fullRange)
     mutable.removeAttribute(.backgroundColor, range: fullRange)
-    return AttributedString(mutable)
+
+    var paragraphs: [AttributedString] = []
+    (mutable.string as NSString).enumerateSubstrings(in: fullRange, options: .byParagraphs) { substring, range, _, _ in
+      guard let substring, !substring.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+      paragraphs.append(AttributedString(mutable.attributedSubstring(from: range)))
+    }
+    return paragraphs
   }
 }
