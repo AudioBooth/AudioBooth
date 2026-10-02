@@ -38,11 +38,14 @@ struct TVCover: View {
   private var progressOverlay: some View {
     if let progress, progress > 0 {
       if progress > 0.99 {
-        ZStack {
-          Color.black.opacity(0.5)
+        ZStack(alignment: .topLeading) {
+          Color.black.opacity(0.4)
           Image(systemName: "checkmark.circle.fill")
-            .font(.title3)
+            .font(.callout)
             .foregroundStyle(.white)
+            .background(Color.black.opacity(0.6))
+            .clipShape(.circle)
+            .padding(6)
         }
       } else {
         Text(progress.formatted(.percent.precision(.fractionLength(0))))
