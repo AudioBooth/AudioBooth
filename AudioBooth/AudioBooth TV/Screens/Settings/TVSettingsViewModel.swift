@@ -58,6 +58,9 @@ final class TVSettingsViewModel: TVSettingsView.Model {
     let wasActive = server.id == currentServerID
 
     audiobookshelf.logout(serverID: server.id)
+    if wasActive {
+      TVTopShelfManager.shared.clear()
+    }
 
     guard wasActive, let nextServer = audiobookshelf.authentication.servers.values.first else {
       refreshServers()

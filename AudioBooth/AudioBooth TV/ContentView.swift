@@ -100,7 +100,7 @@ struct ContentView: View {
           }
         }
         .task {
-          try? await Audiobookshelf.shared.filterData.fetch()
+          _ = try? await Audiobookshelf.shared.filterData.fetch()
         }
         .onChange(of: selectedTab) { oldTab, newTab in
           if newTab != 0 { homePath = NavigationPath() }
@@ -118,7 +118,7 @@ struct ContentView: View {
           libraryPath = NavigationPath()
           searchPath = NavigationPath()
           selectedTab = 0
-          Task { try? await Audiobookshelf.shared.filterData.fetch() }
+          Task { _ = try? await Audiobookshelf.shared.filterData.fetch() }
         }
         .fullScreenCover(isPresented: $playerManager.isShowingPlayer) {
           if let model = playerManager.current {
@@ -139,6 +139,23 @@ struct ContentView: View {
       } else {
         TVLoginView(model: loginModel)
       }
+    }
+    .onOpenURL(perform: handleDeepLink)
+  }
+
+  private func handleDeepLink(_ url: URL) {
+    guard url.scheme == "audiobooth", authentication.isAuthenticated, let bookID = url.pathComponents.last,
+      bookID != "/"
+    else { return }
+
+    switch url.host() {
+    case "open":
+      selectedTab = 0
+      homePath = NavigationPath([bookID])
+    case "play":
+      Task { await playerManager.play(bookID: bookID) }
+    default:
+      break
     }
   }
 }

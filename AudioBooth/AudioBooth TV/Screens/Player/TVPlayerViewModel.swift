@@ -224,6 +224,7 @@ final class TVPlayerViewModel: TVPlayerView.Model {
       isPlaying = playing
       if playing {
         lastPlaybackAt = Date()
+        Task { await TVTopShelfManager.shared.moveToFront(id: id, title: title, coverURL: coverURL) }
       } else {
         accrueListeningTime()
         lastPlaybackAt = nil

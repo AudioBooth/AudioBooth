@@ -42,6 +42,8 @@ final class TVHomeViewModel: TVHomeView.Model {
       return
     }
     sections = personalized.sections.compactMap(makeSection)
+
+    Task { await TVTopShelfManager.shared.update(with: personalized.sections) }
   }
 
   private func makeSection(from section: Personalized.Section) -> TVHomeView.Section? {

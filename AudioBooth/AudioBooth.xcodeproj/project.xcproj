@@ -148,6 +148,26 @@
       ],
     },
     {
+      "kind": "folder",
+      "path": "AudioBooth TV TopShelf",
+      "target-membership": [
+        "AudioBooth TV TopShelf",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "AudioBooth TV",
+          "inclusions": [
+            "TopShelfSnapshot.swift",
+          ],
+        }, {
+          "target": "AudioBooth TV TopShelf",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    },
+    {
       "kind": "group",
       "name": "Frameworks",
       "children": [
@@ -165,6 +185,7 @@
             "AudioBoothWatchWidgetExtension/frameworks",
           ],
         },
+        { "path": "<SDK>/System/Library/Frameworks/TVServices.framework", "target-membership": [ "AudioBooth TV TopShelf/frameworks" ] },
       ],
     }, {
       "kind": "group",
@@ -183,6 +204,7 @@
         { "path": "<PRODUCTS>/AudioBoothWidgetExtension.appex", "id": "3F2D3BF32EBE711800D49AFF", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "AudioBooth/copy/Embed Foundation Extensions", "platforms": [ "ios" ], "header-preservation": "remove-on-copy" } ] },
         { "path": "<PRODUCTS>/AudioBoothWatchWidgetExtension.appex", "id": "3F5A20502F6E656C00CFD89E", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "AudioBooth Watch App/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
         { "path": "<PRODUCTS>/AudioBooth TV.app", "id": "3FE5B94E2F870F9800D43D43", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/AudioBooth TV TopShelf.appex", "id": "3F8E88EA306F6996005AEA26", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "AudioBooth TV/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
       ],
     },
     { "path": "Signing.xcconfig" },
@@ -440,14 +462,24 @@
       "id": "3FE5B94D2F870F9800D43D43",
       "product": "Products/AudioBooth TV.app",
       "product-type": "application",
+      "dependencies": [
+        "AudioBooth TV TopShelf",
+      ],
       "build-phases": [
         "compile-sources",
         "frameworks",
         "resources",
         {
+          "kind": "copy",
+          "name": "Embed Foundation Extensions",
+          "bundle-base-path": "plugins-directory",
+        }, {
           "kind": "script",
           "name": "Set Build Number",
           "log-environment-variables": true,
+          "input-paths": [
+            "$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+          ],
           "run-on-every-build": true,
           "shell": "/bin/sh",
           "script": [
@@ -457,6 +489,15 @@
             "    PLIST=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"",
             "    /usr/libexec/PlistBuddy -c \"Set :CFBundleVersion $TIMESTAMP\" \"$PLIST\"",
             "    echo \"Updated tvOS build number to: $TIMESTAMP\"",
+            "",
+            "    TOPSHELF_PLIST=\"${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/PlugIns/AudioBooth TV TopShelf.appex/Info.plist\"",
+            "",
+            "    if [ -f \"$TOPSHELF_PLIST\" ]; then",
+            "        /usr/libexec/PlistBuddy -c \"Set :CFBundleVersion $TIMESTAMP\" \"$TOPSHELF_PLIST\"",
+            "        echo \"Updated Top Shelf build number to: $TIMESTAMP\"",
+            "    else",
+            "        echo \"Top Shelf extension not found at: $TOPSHELF_PLIST\"",
+            "    fi",
             "fi",
             "",
           ],
@@ -478,6 +519,7 @@
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "App Icon & Top Shelf Image",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+        "CODE_SIGN_ENTITLEMENTS": "AudioBooth TV/AudioBooth TV.entitlements",
         "CODE_SIGN_IDENTITY": "Apple Distribution",
         "CODE_SIGN_IDENTITY[config=Release][sdk=appletvos*]": "iPhone Distribution",
         "CODE_SIGN_STYLE": "Manual",
@@ -497,8 +539,41 @@
         "PRODUCT_BUNDLE_IDENTIFIER": "me.jgrenier.AudioBS",
         "PROVISIONING_PROFILE_SPECIFIER": "",
         "PROVISIONING_PROFILE_SPECIFIER[config=Release][sdk=appletvos*]": "AudioBooth tvOS Distribution",
+        "REGISTER_APP_GROUPS": "YES",
         "SDKROOT": "appletvos",
         "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
+        "TARGETED_DEVICE_FAMILY": "3",
+        "TVOS_DEPLOYMENT_TARGET": "18.0",
+      },
+    }, {
+      "name": "AudioBooth TV TopShelf",
+      "id": "3F8E88E9306F6996005AEA26",
+      "product": "Products/AudioBooth TV TopShelf.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "CODE_SIGN_ENTITLEMENTS": "AudioBooth TV TopShelf/AudioBooth TV TopShelf.entitlements",
+        "CODE_SIGN_IDENTITY": "Apple Distribution",
+        "CODE_SIGN_IDENTITY[config=Release][sdk=appletvos*]": "iPhone Distribution",
+        "CODE_SIGN_STYLE": "Manual",
+        "CURRENT_PROJECT_VERSION": "1",
+        "DEVELOPMENT_TEAM": "7MM2M9KD2W",
+        "DEVELOPMENT_TEAM[config=Release][sdk=appletvos*]": "7MM2M9KD2W",
+        "INFOPLIST_FILE": "AudioBooth TV TopShelf/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "AudioBooth TV TopShelf",
+        "INFOPLIST_KEY_NSHumanReadableCopyright": "",
+        "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks",
+        "MARKETING_VERSION": "1.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "me.jgrenier.AudioBS.AudioBooth-TV-TopShelf",
+        "PROVISIONING_PROFILE_SPECIFIER": "",
+        "PROVISIONING_PROFILE_SPECIFIER[config=Release][sdk=appletvos*]": "AudioBooth tvOS TopShelf Distribution",
+        "REGISTER_APP_GROUPS": "YES",
+        "SDKROOT": "appletvos",
+        "SKIP_INSTALL": "YES",
         "TARGETED_DEVICE_FAMILY": "3",
         "TVOS_DEPLOYMENT_TARGET": "18.0",
       },

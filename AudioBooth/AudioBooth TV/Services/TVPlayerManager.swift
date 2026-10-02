@@ -1,3 +1,4 @@
+import API
 import Combine
 import Foundation
 
@@ -13,6 +14,15 @@ final class TVPlayerManager: ObservableObject {
     current?.onStop()
     current = model
     isShowingPlayer = true
+  }
+
+  func play(bookID: String) async {
+    if current?.id == bookID {
+      isShowingPlayer = true
+      return
+    }
+    guard let book = try? await Audiobookshelf.shared.books.fetch(id: bookID) else { return }
+    play(TVPlayerViewModel(book: book))
   }
 
   func dismissPlayer() {
