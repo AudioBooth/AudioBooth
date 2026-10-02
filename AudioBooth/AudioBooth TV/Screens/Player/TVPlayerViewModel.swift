@@ -188,6 +188,7 @@ final class TVPlayerViewModel: TVPlayerView.Model {
 
   private func setupNowPlaying(for player: TVAudioPlayer) {
     let manager = TVNowPlayingManager(
+      id: id,
       title: title,
       author: author,
       coverURL: coverURL,

@@ -18,6 +18,7 @@ final class TVNowPlayingManager {
   private var onSeek: ((TimeInterval) -> Void)?
 
   init(
+    id: String,
     title: String,
     author: String?,
     coverURL: URL?,
@@ -27,6 +28,7 @@ final class TVNowPlayingManager {
     setupAudioSession()
 
     info[MPNowPlayingInfoPropertyMediaType] = MPNowPlayingInfoMediaType.audio.rawValue
+    info[MPNowPlayingInfoPropertyExternalContentIdentifier] = id
     info[MPMediaItemPropertyTitle] = title
     info[MPMediaItemPropertyArtist] = author
     info[MPMediaItemPropertyPlaybackDuration] = duration
@@ -91,8 +93,9 @@ final class TVNowPlayingManager {
     for command in [
       center.playCommand, center.pauseCommand, center.togglePlayPauseCommand,
       center.skipForwardCommand, center.skipBackwardCommand, center.changePlaybackPositionCommand,
+      center.nextTrackCommand, center.previousTrackCommand,
     ] {
-      command.removeTarget(self)
+      command.removeTarget(nil)
     }
     MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
   }
@@ -127,6 +130,14 @@ final class TVNowPlayingManager {
       self?.onSkipBackward?(); return .success
     }
 
+    center.nextTrackCommand.addTarget { [weak self] _ in
+      self?.onSkipForward?(); return .success
+    }
+
+    center.previousTrackCommand.addTarget { [weak self] _ in
+      self?.onSkipBackward?(); return .success
+    }
+
     center.changePlaybackPositionCommand.addTarget { [weak self] event in
       guard let event = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
       self?.onSeek?(event.positionTime)
@@ -136,7 +147,8 @@ final class TVNowPlayingManager {
 
   private func loadArtwork(from url: URL) {
     Task {
-      guard let image = try? await ImagePipeline.shared.image(for: url) else { return }
+      let request = ImageRequest(url: url, processors: [.resize(width: 1024)])
+      guard let image = try? await ImagePipeline.shared.image(for: request) else { return }
       artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
       update()
     }
