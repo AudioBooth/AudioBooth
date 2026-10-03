@@ -200,8 +200,7 @@ final class TVPlayerViewModel: TVPlayerView.Model {
       onPlay: { [weak self] in self?.audioPlayer?.resume() },
       onPause: { [weak self] in self?.audioPlayer?.pause() },
       onSkipForward: { [weak self] in self?.onSkipForward() },
-      onSkipBackward: { [weak self] in self?.onSkipBackward() },
-      onSeek: { [weak self] in self?.audioPlayer?.seek(to: $0) }
+      onSkipBackward: { [weak self] in self?.onSkipBackward() }
     )
     nowPlaying = manager
   }
@@ -230,7 +229,6 @@ final class TVPlayerViewModel: TVPlayerView.Model {
         lastPlaybackAt = nil
         Task { await sessionManager.syncProgress(currentTime: currentTime) }
       }
-      nowPlaying?.update()
       playing ? sessionManager.notifyPlaybackStarted() : sessionManager.notifyPlaybackStopped()
 
     case .finished:

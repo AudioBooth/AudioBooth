@@ -132,10 +132,10 @@ final class TVLibraryViewModel: TVLibraryView.Model {
     }
   }
 
-  private var effectiveSort: (SortBy, Bool) {
+  private var effectiveSort: (SortBy?, Bool) {
     switch mode {
     case .all: (sortBy, sortAscending)
-    case .author, .series: (.title, true)
+    case .author, .series: (nil, true)
     }
   }
 

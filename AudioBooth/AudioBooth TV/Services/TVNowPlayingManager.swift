@@ -15,7 +15,6 @@ final class TVNowPlayingManager {
   private var onPause: (() -> Void)?
   private var onSkipForward: (() -> Void)?
   private var onSkipBackward: (() -> Void)?
-  private var onSeek: ((TimeInterval) -> Void)?
 
   init(
     id: String,
@@ -25,7 +24,7 @@ final class TVNowPlayingManager {
     currentTime: TimeInterval,
     duration: TimeInterval
   ) {
-    setupAudioSession()
+    Task { await Self.setupAudioSession() }
 
     info[MPNowPlayingInfoPropertyMediaType] = MPNowPlayingInfoMediaType.audio.rawValue
     info[MPNowPlayingInfoPropertyExternalContentIdentifier] = id
@@ -48,15 +47,13 @@ final class TVNowPlayingManager {
     onPlay: @escaping () -> Void,
     onPause: @escaping () -> Void,
     onSkipForward: @escaping () -> Void,
-    onSkipBackward: @escaping () -> Void,
-    onSeek: @escaping (TimeInterval) -> Void
+    onSkipBackward: @escaping () -> Void
   ) {
     self.player = player
     self.onPlay = onPlay
     self.onPause = onPause
     self.onSkipForward = onSkipForward
     self.onSkipBackward = onSkipBackward
-    self.onSeek = onSeek
 
     setupRemoteCommands()
 
@@ -100,7 +97,8 @@ final class TVNowPlayingManager {
     MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
   }
 
-  private func setupAudioSession() {
+  @concurrent
+  nonisolated private static func setupAudioSession() async {
     let audioSession = AVAudioSession.sharedInstance()
     try? audioSession.setCategory(.playback, mode: .spokenAudio)
     try? audioSession.setActive(true)
@@ -138,11 +136,7 @@ final class TVNowPlayingManager {
       self?.onSkipBackward?(); return .success
     }
 
-    center.changePlaybackPositionCommand.addTarget { [weak self] event in
-      guard let event = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
-      self?.onSeek?(event.positionTime)
-      return .success
-    }
+    center.changePlaybackPositionCommand.isEnabled = false
   }
 
   private func loadArtwork(from url: URL) {
