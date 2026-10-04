@@ -7,7 +7,22 @@ import Models
 final class TVHomeViewModel: TVHomeView.Model {
   private let audiobookshelf = Audiobookshelf.shared
   private let playerManager = TVPlayerManager.shared
-  private var heroBook: Book?
+  private var cancellables = Set<AnyCancellable>()
+
+  override init() {
+    super.init()
+    playerManager.$current
+      .compactMap { $0 }
+      .sink { [weak self] player in
+        self?.heroItem = TVHomeView.HeroItem(
+          id: player.id,
+          title: player.title,
+          author: player.author,
+          coverURL: player.coverURL
+        )
+      }
+      .store(in: &cancellables)
+  }
 
   override func onAppear() {
     guard sections.isEmpty else { return }
@@ -22,15 +37,8 @@ final class TVHomeViewModel: TVHomeView.Model {
   }
 
   override func onPlayHero() {
-    guard let heroBook else { return }
-    if playerManager.current?.id == heroBook.id {
-      playerManager.isShowingPlayer = true
-      return
-    }
-    Task {
-      let book = (try? await audiobookshelf.books.fetch(id: heroBook.id)) ?? heroBook
-      playerManager.play(TVPlayerViewModel(book: book))
-    }
+    guard let heroItem else { return }
+    Task { await playerManager.play(bookID: heroItem.id) }
   }
 
   private func loadContent() async {
@@ -51,8 +59,7 @@ final class TVHomeViewModel: TVHomeView.Model {
     switch section.entities {
     case .books(let allBooks):
       let books = allBooks.filter { $0.mediaType.contains(.audiobook) }
-      if section.id == "continue-listening", let first = books.first {
-        heroBook = first
+      if section.id == "continue-listening", playerManager.current == nil, let first = books.first {
         heroItem = TVHomeView.HeroItem(
           id: first.id,
           title: first.title,
