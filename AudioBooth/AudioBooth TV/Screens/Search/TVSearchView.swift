@@ -38,7 +38,13 @@ struct TVSearchView: View {
                     .hoverEffect(.highlight)
                     .frame(width: 240, height: 240)
 
-                  TVCardLabel(title: item.name, subtitle: "\(item.bookCount) books", width: 240)
+                  TVCardLabel(
+                    title: item.name,
+                    subtitle: String(
+                      AttributedString(localized: "^[\(item.bookCount) book](inflect: true)").characters
+                    ),
+                    width: 240
+                  )
                 }
               }
             }
@@ -52,7 +58,13 @@ struct TVSearchView: View {
                     .hoverEffect(.highlight)
                     .frame(width: 240, height: 240)
 
-                  TVCardLabel(title: item.name, subtitle: item.numBooks.map { "\($0) books" }, width: 240)
+                  TVCardLabel(
+                    title: item.name,
+                    subtitle: item.numBooks.map {
+                      String(AttributedString(localized: "^[\($0) book](inflect: true)").characters)
+                    },
+                    width: 240
+                  )
                 }
               }
             }

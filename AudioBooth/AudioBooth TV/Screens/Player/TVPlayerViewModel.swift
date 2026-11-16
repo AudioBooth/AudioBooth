@@ -31,7 +31,7 @@ final class TVPlayerViewModel: TVPlayerView.Model {
   private static let minSpeed: Float = 0.5
   private static let maxSpeed: Float = 3.5
   private static let speedStep: Float = 0.05
-  private static let sharedDefaults = UserDefaults(suiteName: "group.me.jgrenier.audioBS")
+  private static let sharedDefaults = UserDefaults.appGroup
 
   init(book: Book, startTime: TimeInterval? = nil) {
     mediaProgress =
@@ -81,7 +81,15 @@ final class TVPlayerViewModel: TVPlayerView.Model {
 
   override func onPlayPauseTapped() {
     guard let audioPlayer else { return }
-    audioPlayer.isPlaying ? audioPlayer.pause() : audioPlayer.resume()
+    audioPlayer.isPlaying ? audioPlayer.pause() : resume()
+  }
+
+  private func resume() {
+    if sessionManager.current == nil {
+      recreateSession(reloadingPlayer: true)
+    } else {
+      audioPlayer?.resume()
+    }
   }
 
   override func onSkipForward() {
@@ -129,7 +137,7 @@ final class TVPlayerViewModel: TVPlayerView.Model {
     if let bookSpeed = mediaProgress.playbackSpeed, bookSpeed > 0 {
       return Float(bookSpeed)
     }
-    let fallback = sharedDefaults?.double(forKey: speedKey) ?? UserDefaults.standard.double(forKey: speedKey)
+    let fallback = sharedDefaults.double(forKey: speedKey)
     return fallback > 0 ? Float(fallback) : 1.0
   }
 
@@ -138,7 +146,7 @@ final class TVPlayerViewModel: TVPlayerView.Model {
     let clamped = min(max(rounded, Self.minSpeed), Self.maxSpeed)
     playbackSpeed = clamped
     mediaProgress.playbackSpeed = Double(clamped)
-    Self.sharedDefaults?.set(clamped, forKey: Self.speedKey)
+    Self.sharedDefaults.set(clamped, forKey: Self.speedKey)
     UserDefaults.standard.set(clamped, forKey: Self.speedKey)
     audioPlayer?.rate = clamped
   }
@@ -197,7 +205,7 @@ final class TVPlayerViewModel: TVPlayerView.Model {
     )
     manager.configure(
       player: player,
-      onPlay: { [weak self] in self?.audioPlayer?.resume() },
+      onPlay: { [weak self] in self?.resume() },
       onPause: { [weak self] in self?.audioPlayer?.pause() },
       onSkipForward: { [weak self] in self?.onSkipForward() },
       onSkipBackward: { [weak self] in self?.onSkipBackward() }
@@ -271,7 +279,7 @@ final class TVPlayerViewModel: TVPlayerView.Model {
     self.lastPlaybackAt = now
   }
 
-  private func recreateSession() {
+  private func recreateSession(reloadingPlayer: Bool = false) {
     guard !isRecreatingSession else { return }
     isRecreatingSession = true
     AppLogger.player.warning("Playback active with no session - recreating session")
@@ -282,6 +290,9 @@ final class TVPlayerViewModel: TVPlayerView.Model {
         mediaProgress: mediaProgress,
         preferServerTime: false
       )
+      if reloadingPlayer {
+        audioPlayer?.reload()
+      }
     }
   }
 

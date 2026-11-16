@@ -36,6 +36,7 @@ final class TVSettingsViewModel: TVSettingsView.Model {
     guard let server = selectedServer, server.id != currentServerID else { return }
     Task {
       do {
+        await TVPlayerManager.shared.stopAndCloseSession()
         try await audiobookshelf.switchToServer(server.id)
         currentServerID = server.id
 
@@ -57,17 +58,18 @@ final class TVSettingsViewModel: TVSettingsView.Model {
     guard let server = selectedServer else { return }
     let wasActive = server.id == currentServerID
 
-    audiobookshelf.logout(serverID: server.id)
-    if wasActive {
-      TVTopShelfManager.shared.clear()
-    }
-
-    guard wasActive, let nextServer = audiobookshelf.authentication.servers.values.first else {
-      refreshServers()
-      return
-    }
-
     Task {
+      if wasActive {
+        await TVPlayerManager.shared.stopAndCloseSession()
+        TVTopShelfManager.shared.clear()
+      }
+      audiobookshelf.logout(serverID: server.id)
+
+      guard wasActive, let nextServer = audiobookshelf.authentication.servers.values.first else {
+        refreshServers()
+        return
+      }
+
       try? await audiobookshelf.switchToServer(nextServer.id)
 
       if audiobookshelf.libraries.current == nil,

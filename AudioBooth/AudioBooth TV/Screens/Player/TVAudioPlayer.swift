@@ -95,13 +95,16 @@ final class TVAudioPlayer {
       player.play()
       return
     }
-    if isPrepared {
+    if isPrepared, tracks.isEmpty {
       isPrepared = false
-      guard !tracks.isEmpty else {
-        events.send(.error(nil))
-        return
-      }
+      events.send(.error(nil))
+      return
     }
+    reload()
+  }
+
+  func reload() {
+    isPrepared = false
     let (trackIndex, offset) = trackAndOffset(for: mediaProgress.currentTime)
     currentTrackIndex = trackIndex
     loadTrack(at: trackIndex, seekTo: offset, autoPlay: true)

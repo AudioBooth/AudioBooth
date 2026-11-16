@@ -81,15 +81,12 @@ final class TVSessionManager {
 
   func closeSession() async {
     guard let session = current else { return }
+    current = nil
 
     try? session.save()
     await flushPending(session)
     if session.isRemote {
       try? await audiobookshelf.sessions.close(session.id)
-    }
-
-    if current === session {
-      current = nil
     }
   }
 

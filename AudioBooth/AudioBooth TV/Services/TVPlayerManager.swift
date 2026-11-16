@@ -34,4 +34,9 @@ final class TVPlayerManager: ObservableObject {
     isShowingPlayer = false
     current = nil
   }
+
+  func stopAndCloseSession() async {
+    stop()
+    await TVSessionManager.shared.closeSession()
+  }
 }

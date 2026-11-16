@@ -97,7 +97,7 @@ final class TVHomeViewModel: TVHomeView.Model {
     return TVHomeView.SectionItem(
       id: series.id,
       title: series.name,
-      subtitle: "\(series.books.count) books",
+      subtitle: String(AttributedString(localized: "^[\(series.books.count) book](inflect: true)").characters),
       coverURL: book.coverURL(),
       progress: nil,
       sequence: nil,
@@ -109,7 +109,7 @@ final class TVHomeViewModel: TVHomeView.Model {
     TVHomeView.SectionItem(
       id: author.id,
       title: author.name,
-      subtitle: author.numBooks.map { "\($0) books" },
+      subtitle: author.numBooks.map { String(AttributedString(localized: "^[\($0) book](inflect: true)").characters) },
       coverURL: author.imageURL,
       progress: nil,
       sequence: nil,

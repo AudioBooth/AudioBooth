@@ -39,6 +39,9 @@ final class TVLoginViewModel: TVLoginView.Model {
           password: password,
           existingServerID: existingServerID
         )
+        if serverID != audiobookshelf.authentication.server?.id {
+          await TVPlayerManager.shared.stopAndCloseSession()
+        }
         try await audiobookshelf.switchToServer(serverID)
 
         if audiobookshelf.libraries.current != nil {

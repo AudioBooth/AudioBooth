@@ -2,11 +2,13 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>AppGroupIdentifier</key>
+	<string>group.$(ORG_IDENTIFIER).audioBS</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>me.jgrenier.AudioBS</string>
+			<string>$(ORG_IDENTIFIER).AudioBS</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>audiobooth</string>

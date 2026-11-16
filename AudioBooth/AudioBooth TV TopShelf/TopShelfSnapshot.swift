@@ -17,8 +17,11 @@ struct TopShelfSnapshot: Codable {
   static let continueListeningID = "continue-listening"
 
   static var directoryURL: URL? {
-    FileManager.default
-      .containerURL(forSecurityApplicationGroupIdentifier: "group.me.jgrenier.audioBS")?
+    guard let identifier = Bundle.main.object(forInfoDictionaryKey: "AppGroupIdentifier") as? String else {
+      return nil
+    }
+    return FileManager.default
+      .containerURL(forSecurityApplicationGroupIdentifier: identifier)?
       .appending(path: "Library/Caches/TopShelf", directoryHint: .isDirectory)
   }
 

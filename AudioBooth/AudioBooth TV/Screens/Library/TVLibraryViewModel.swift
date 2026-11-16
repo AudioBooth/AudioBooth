@@ -16,6 +16,7 @@ final class TVLibraryViewModel: TVLibraryView.Model {
 
   private var currentPage = 0
   private var isLoadingNextPage = false
+  private var loadGeneration = 0
   private let itemsPerPage = 100
 
   private var sortBy: SortBy = .title
@@ -48,6 +49,8 @@ final class TVLibraryViewModel: TVLibraryView.Model {
   }
 
   private func reload() async {
+    loadGeneration += 1
+    isLoadingNextPage = false
     currentPage = 0
     hasMorePages = true
     items.removeAll()
@@ -103,30 +106,37 @@ final class TVLibraryViewModel: TVLibraryView.Model {
   private func loadBooks() async {
     guard hasMorePages, !isLoadingNextPage else { return }
 
+    let generation = loadGeneration
+    let initialCount = items.count
     isLoadingNextPage = true
     isLoading = currentPage == 0
     defer {
-      isLoading = false
-      isLoadingNextPage = false
+      if generation == loadGeneration {
+        isLoading = false
+        isLoadingNextPage = false
+      }
     }
 
     let (sort, ascending) = effectiveSort
     do {
-      let response = try await audiobookshelf.books.fetch(
-        limit: itemsPerPage,
-        page: currentPage,
-        sortBy: sort,
-        ascending: ascending,
-        filter: effectiveFilter
-      )
+      while hasMorePages, items.count == initialCount {
+        let response = try await audiobookshelf.books.fetch(
+          limit: itemsPerPage,
+          page: currentPage,
+          sortBy: sort,
+          ascending: ascending,
+          filter: effectiveFilter
+        )
+        guard generation == loadGeneration else { return }
 
-      let newItems = response.results
-        .filter { $0.mediaType.contains(.audiobook) }
-        .map(makeItem)
+        let newItems = response.results
+          .filter { $0.mediaType.contains(.audiobook) }
+          .map(makeItem)
 
-      items.append(contentsOf: newItems)
-      currentPage += 1
-      hasMorePages = (currentPage * itemsPerPage) < response.total
+        items.append(contentsOf: newItems)
+        currentPage += 1
+        hasMorePages = (currentPage * itemsPerPage) < response.total
+      }
     } catch {
       AppLogger.general.error("Failed to load library: \(error.localizedDescription)")
     }

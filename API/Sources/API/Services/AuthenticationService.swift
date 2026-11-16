@@ -52,13 +52,11 @@ public final class AuthenticationService: ObservableObject {
       self.connections = decoded
       self.servers = decoded.mapValues { Server(connection: $0) }
 
-      let storedActiveServerID =
+      let activeServerID =
         (try? keychain.string(forKey: Keys.activeServerID))
         ?? UserDefaults.standard.string(forKey: Keys.activeServerID)
 
-      collapseDuplicateConnections(preferring: storedActiveServerID)
-
-      let activeServer = storedActiveServerID.flatMap { servers[$0] } ?? preferredServer()
+      let activeServer = activeServerID.flatMap { servers[$0] } ?? preferredServer()
       self.server = activeServer
       persistActiveServerID(activeServer?.id)
     }
@@ -222,8 +220,7 @@ public final class AuthenticationService: ObservableObject {
         token: connection.token,
         customHeaders: connection.customHeaders,
         alias: connection.alias ?? servers[matchedServerID]?.alias,
-        alternativeURL: connection.alternativeURL ?? servers[matchedServerID]?.alternativeURL,
-        isUsingAlternativeURL: connection.isUsingAlternativeURL
+        routes: connection.routes.count > 1 ? connection.routes : (servers[matchedServerID]?.routes ?? [])
       )
     } else {
       resolved = connection
@@ -357,19 +354,15 @@ public final class AuthenticationService: ObservableObject {
 
   private func preferredServer() -> Server? {
     connections.values
-      .sorted { isPreferred($0, over: $1, activeServerID: nil) }
+      .sorted { isPreferred($0, over: $1) }
       .first
       .flatMap { servers[$0.id] }
   }
 
-  private func isPreferred(_ left: Connection, over right: Connection, activeServerID: String?) -> Bool {
+  private func isPreferred(_ left: Connection, over right: Connection) -> Bool {
     let leftUsable = !isUnusable(left.token)
     let rightUsable = !isUnusable(right.token)
     if leftUsable != rightUsable { return leftUsable }
-
-    let leftActive = left.id == activeServerID
-    let rightActive = right.id == activeServerID
-    if leftActive != rightActive { return leftActive }
 
     let leftRank = tokenRank(left.token)
     let rightRank = tokenRank(right.token)
@@ -383,53 +376,6 @@ public final class AuthenticationService: ObservableObject {
     return connections.values.first { connection in
       normalizedURL(connection.serverURL) == target && connectionIdentity(connection) == identity
     }?.id
-  }
-
-  private func collapseDuplicateConnections(preferring activeServerID: String?) {
-    var removableIDs: Set<String> = []
-
-    let groupedByURL = Dictionary(grouping: connections.values, by: { normalizedURL($0.serverURL) })
-    for group in groupedByURL.values where group.count > 1 {
-      guard group.contains(where: { !isUnusable($0.token) }) else { continue }
-      for connection in group where isUnusable(connection.token) && connection.id != activeServerID {
-        removableIDs.insert(connection.id)
-      }
-    }
-
-    let remaining = connections.values.filter { !removableIDs.contains($0.id) }
-    let groupedByIdentity = Dictionary(grouping: remaining) { connection -> String in
-      guard let identity = connectionIdentity(connection) else { return connection.id }
-      return "\(normalizedURL(connection.serverURL))|\(identity)"
-    }
-
-    for group in groupedByIdentity.values where group.count > 1 {
-      let ordered = group.sorted { isPreferred($0, over: $1, activeServerID: activeServerID) }
-      guard let survivor = ordered.first else { continue }
-
-      for duplicate in ordered.dropFirst() {
-        adoptLibrarySelection(from: duplicate.id, to: survivor.id)
-        removableIDs.insert(duplicate.id)
-      }
-    }
-
-    guard !removableIDs.isEmpty else { return }
-
-    for serverID in removableIDs {
-      removeServer(serverID)
-    }
-
-    AppLogger.authentication.info("Removed \(removableIDs.count) duplicate connection(s)")
-  }
-
-  private func adoptLibrarySelection(from sourceID: String, to destinationID: String) {
-    guard let source = servers[sourceID]?.storage,
-      let destination = servers[destinationID]?.storage
-    else { return }
-
-    for key in [LibrariesService.Keys.library, LibrariesService.Keys.libraries] {
-      guard destination.data(forKey: key) == nil, let data = source.data(forKey: key) else { continue }
-      destination.set(data, forKey: key)
-    }
   }
 
   private func upsertConnection(

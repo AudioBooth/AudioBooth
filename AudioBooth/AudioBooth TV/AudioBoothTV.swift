@@ -37,10 +37,10 @@ struct AudioBoothTV: App {
   static func syncProgress() async {
     do {
       let authorize = try await Audiobookshelf.shared.authentication.authorize()
-      for apiProgress in authorize.user.mediaProgress {
-        let progress = MediaProgress(from: apiProgress)
-        try progress.save()
-      }
+      try MediaProgress.syncFromAPI(
+        userData: authorize.user,
+        currentPlayingBookID: TVPlayerManager.shared.current?.id
+      )
     } catch {
       AppLogger.general.error("Failed to sync progress: \(error.localizedDescription)")
     }
