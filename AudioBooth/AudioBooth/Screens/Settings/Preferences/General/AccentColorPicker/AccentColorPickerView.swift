@@ -59,7 +59,7 @@ extension AccentColorPickerView {
     }
 
     func matches(_ color: Color) -> Bool {
-      UIColor(color).cgColor.components == UIColor(selection).cgColor.components
+      color.rgb == selection.rgb
     }
   }
 }
@@ -94,6 +94,13 @@ extension AccentColorPickerView.Row {
       }
       .buttonStyle(.plain)
     }
+  }
+}
+
+private extension Color {
+  var rgb: [Int] {
+    let resolved = resolve(in: EnvironmentValues())
+    return [resolved.red, resolved.green, resolved.blue].map { Int(($0 * 255).rounded()) }
   }
 }
 
