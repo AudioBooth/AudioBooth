@@ -134,7 +134,7 @@ final class BookCardModel: BookCard.Model {
         } else {
           self.cover.downloadProgress = nil
           if showsIndicator {
-            self.isDownloaded = (try? LocalBook.fetch(bookID: id))?.isDownloaded ?? false
+            self.isDownloaded = states[id] == .downloaded
           }
         }
       }
