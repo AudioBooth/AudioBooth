@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 ### Fixed
+- Remove download - Fixed Remove Download on the book details page needing to be tapped twice
 
 ## [1.14.0]
 

@@ -413,8 +413,8 @@ final class BookDetailsViewModel: BookDetailsView.Model {
       .receive(on: DispatchQueue.main)
       .sink { [weak self] states in
         guard let self else { return }
-        if case .downloading(let progress) = states[bookID] {
-          self.downloadState = .downloading(progress: progress)
+        if let state = states[bookID] {
+          self.downloadState = state
         } else {
           self.downloadState =
             (localBook ?? (try? LocalBook.fetch(bookID: bookID)))?
