@@ -49,7 +49,7 @@ public final class LocalBook {
 
     guard
       let appGroupURL = FileManager.default.containerURL(
-        forSecurityApplicationGroupIdentifier: "group.me.jgrenier.audioBS"
+        forSecurityApplicationGroupIdentifier: AppGroup.identifier
       )
     else {
       return nil
@@ -65,7 +65,7 @@ public final class LocalBook {
 
     guard
       let appGroupURL = FileManager.default.containerURL(
-        forSecurityApplicationGroupIdentifier: "group.me.jgrenier.audioBS"
+        forSecurityApplicationGroupIdentifier: AppGroup.identifier
       )
     else {
       return nil

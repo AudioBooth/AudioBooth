@@ -80,7 +80,7 @@ final class StoragePreferencesViewModel: StoragePreferencesView.Model {
     } else {
       guard
         let appGroupURL = FileManager.default.containerURL(
-          forSecurityApplicationGroupIdentifier: "group.me.jgrenier.audioBS"
+          forSecurityApplicationGroupIdentifier: AppGroup.identifier
         )
       else { return }
 
@@ -139,7 +139,7 @@ final class StoragePreferencesViewModel: StoragePreferencesView.Model {
   ) {
     guard
       let appGroupURL = FileManager.default.containerURL(
-        forSecurityApplicationGroupIdentifier: "group.me.jgrenier.audioBS"
+        forSecurityApplicationGroupIdentifier: AppGroup.identifier
       )
     else {
       return (0, 0, 0, 0, 0, 0, 0)
@@ -216,7 +216,7 @@ final class StoragePreferencesViewModel: StoragePreferencesView.Model {
     let servers = Audiobookshelf.shared.authentication.servers
     guard
       let appGroupURL = FileManager.default.containerURL(
-        forSecurityApplicationGroupIdentifier: "group.me.jgrenier.audioBS"
+        forSecurityApplicationGroupIdentifier: AppGroup.identifier
       )
     else { return [] }
 

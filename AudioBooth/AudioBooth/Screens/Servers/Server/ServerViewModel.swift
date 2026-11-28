@@ -3,6 +3,7 @@ import AuthenticationServices
 import CoreImage.CIFilterBuiltins
 import Foundation
 import Logging
+import Models
 import SwiftUI
 import UIKit
 
@@ -472,7 +473,7 @@ final class ServerViewModel: ServerView.Model {
     selectedLibrary = nil
 
     if let appGroupURL = FileManager.default.containerURL(
-      forSecurityApplicationGroupIdentifier: "group.me.jgrenier.audioBS"
+      forSecurityApplicationGroupIdentifier: AppGroup.identifier
     ) {
       let serverDirectory = appGroupURL.appendingPathComponent(serverID)
 

@@ -12,7 +12,7 @@ import UIKit
 final class DownloadManager: NSObject, ObservableObject {
   static let shared = DownloadManager()
 
-  nonisolated static let appGroupIdentifier = "group.me.jgrenier.audioBS"
+  nonisolated static let appGroupIdentifier = AppGroup.identifier
 
   nonisolated static let sessionIdentifier = "me.jgrenier.AudioBS.download"
 

@@ -34,7 +34,7 @@ final class PlayerManager: ObservableObject, Sendable {
 
   private static let currentIDKey = "currentBookID"
   private static let queueKey = "playerQueue"
-  private let sharedDefaults = UserDefaults(suiteName: "group.me.jgrenier.audioBS")
+  private let sharedDefaults = UserDefaults(suiteName: AppGroup.identifier)
 
   private var cancellables = Set<AnyCancellable>()
   private var serverID: String?
