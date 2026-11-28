@@ -55,6 +55,10 @@ public final class Server {
     }
   }
 
+  public func freshToken(validFor minimumValidity: TimeInterval) async throws -> Credentials {
+    try await credentialsActor.credentials(validFor: minimumValidity)
+  }
+
   public let storage: UserDefaults
 
   @ObservationIgnored @Stored("username") public var username: String? = nil

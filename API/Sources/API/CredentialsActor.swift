@@ -11,59 +11,78 @@ actor CredentialsActor {
     self.server = server
   }
 
+  private static let expiryBuffer: TimeInterval = 60
+
   var freshCredentials: Credentials {
     get async throws {
-      guard let server else {
-        throw Audiobookshelf.AudiobookshelfError.networkError("No server")
-      }
+      try await credentials(validFor: Self.expiryBuffer)
+    }
+  }
 
-      let currentToken = await server.token
+  /// Returns credentials that stay valid for at least `minimumValidity` seconds, refreshing if needed.
+  /// When asking for more than the usual buffer, a token that is still usable is returned if the
+  /// refresh cannot happen, so callers are never worse off than with `freshCredentials`.
+  func credentials(validFor minimumValidity: TimeInterval) async throws -> Credentials {
+    guard let server else {
+      throw Audiobookshelf.AudiobookshelfError.networkError("No server")
+    }
 
-      if let refreshTask {
-        return try await refreshTask.value
-      }
+    let currentToken = await server.token
 
-      guard case .bearer(_, let refreshToken, let expiresAt, _) = currentToken else {
-        return currentToken
-      }
+    if let refreshTask {
+      return try await refreshTask.value
+    }
 
-      let currentTime = Date().timeIntervalSince1970
-      let bufferTime: TimeInterval = 60
+    guard case .bearer(let accessToken, let refreshToken, let expiresAt, _) = currentToken else {
+      return currentToken
+    }
 
-      if currentTime < (expiresAt - bufferTime) {
-        return currentToken
-      }
+    let currentTime = Date().timeIntervalSince1970
 
-      if refreshToken.isEmpty {
-        throw Audiobookshelf.AudiobookshelfError.networkError(
-          "Refresh token is no longer valid, re-authentication required"
-        )
-      }
+    if currentTime < (expiresAt - max(minimumValidity, Self.expiryBuffer)) {
+      return currentToken
+    }
 
-      if let nextRetryAt, Date() < nextRetryAt {
-        throw Audiobookshelf.AudiobookshelfError.networkError(
-          "Token refresh temporarily unavailable, retrying later"
-        )
-      }
+    let isStillUsable = currentTime < (expiresAt - Self.expiryBuffer)
 
-      let task = Task<Credentials, Error> { [server] in
-        do {
-          return try await Audiobookshelf.shared.authentication.refreshToken(for: server)
-        } catch {
-          if let fallback = await self.handleError(error) {
-            return fallback
-          }
-          throw error
+    if refreshToken.isEmpty {
+      if isStillUsable { return currentToken }
+      throw Audiobookshelf.AudiobookshelfError.networkError(
+        "Refresh token is no longer valid, re-authentication required"
+      )
+    }
+
+    if let nextRetryAt, Date() < nextRetryAt {
+      if isStillUsable { return currentToken }
+      throw Audiobookshelf.AudiobookshelfError.networkError(
+        "Token refresh temporarily unavailable, retrying later"
+      )
+    }
+
+    let task = Task<Credentials, Error> { [server] in
+      do {
+        return try await Audiobookshelf.shared.authentication.refreshToken(for: server)
+      } catch {
+        if let fallback = await self.handleError(error) {
+          return fallback
         }
+        throw error
       }
+    }
 
-      refreshTask = task
-      defer { refreshTask = nil }
+    refreshTask = task
+    defer { refreshTask = nil }
 
+    do {
       let credentials = try await task.value
       consecutiveFailures = 0
       nextRetryAt = nil
       return credentials
+    } catch {
+      if isStillUsable, case .bearer(accessToken, _, _, _) = await server.token {
+        return currentToken
+      }
+      throw error
     }
   }
 
