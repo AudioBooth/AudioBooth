@@ -153,6 +153,9 @@ final class EbookReaderViewModel: EbookReaderView.Model {
 
   override func onAppear() {
     PlayerManager.shared.isReaderOpen = true
+    if #available(iOS 26.0, *), preferences.showMiniPlayer {
+      switchToAudiobookIfIdle()
+    }
     Task {
       await loadEbook()
     }
@@ -191,23 +194,25 @@ final class EbookReaderViewModel: EbookReaderView.Model {
   }
 
   override func onNowPlayingTapped() {
-    let playerManager = PlayerManager.shared
-
-    if hasAudiobook, !playerManager.isPlaying, playerManager.current?.id != bookID {
-      switch source {
-      case .local:
-        if let bookID, let localBook = try? LocalBook.fetch(bookID: bookID) {
-          playerManager.setCurrent(localBook)
-        }
-      case .book(let book):
-        playerManager.setCurrent(book)
-      case .temporary:
-        break
-      }
-    }
-
-    guard playerManager.current != nil else { return }
+    switchToAudiobookIfIdle()
+    guard PlayerManager.shared.current != nil else { return }
     isPlayerPresented = true
+  }
+
+  private func switchToAudiobookIfIdle() {
+    let playerManager = PlayerManager.shared
+    guard hasAudiobook, !playerManager.isPlaying, playerManager.current?.id != bookID else { return }
+
+    switch source {
+    case .local:
+      if let bookID, let localBook = try? LocalBook.fetch(bookID: bookID) {
+        playerManager.setCurrent(localBook)
+      }
+    case .book(let book):
+      playerManager.setCurrent(book)
+    case .temporary:
+      break
+    }
   }
 
   override func onMiniPlayerTapped() {
