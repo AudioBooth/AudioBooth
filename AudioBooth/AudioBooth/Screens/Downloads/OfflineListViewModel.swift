@@ -509,7 +509,9 @@ extension OfflineListViewModel {
             try await audiobookshelf.progress.reset(progressID: apiProgress.id)
           }
 
-          try progress?.delete()
+          if let progress {
+            try PlayerManager.shared.resetProgress(progress)
+          }
         } catch {
           AppLogger.viewModel.error("Failed to reset progress for episode \(id): \(error)")
         }

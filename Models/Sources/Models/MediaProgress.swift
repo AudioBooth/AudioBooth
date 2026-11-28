@@ -213,6 +213,19 @@ extension MediaProgress {
     MediaProgress.cache.removeValue(forKey: self.bookID)
   }
 
+  public func reset() {
+    id = nil
+    currentTime = 0
+    progress = 0
+    ebookProgress = nil
+    ebookLocation = nil
+    isFinished = false
+    finishedAt = nil
+    lastUpdate = Date()
+    try? ModelContextProvider.shared.context.save()
+    MediaProgress.cache.removeValue(forKey: bookID)
+  }
+
   public static func getOrCreate(
     for bookID: String,
     duration: TimeInterval

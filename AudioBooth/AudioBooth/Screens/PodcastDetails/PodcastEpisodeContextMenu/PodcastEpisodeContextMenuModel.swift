@@ -191,7 +191,9 @@ final class PodcastEpisodeContextMenuModel: PodcastEpisodeContextMenu.Model {
         } else if let apiProgress = try await Audiobookshelf.shared.progress.fetch(bookID: episodeProgressID) {
           try await Audiobookshelf.shared.progress.reset(progressID: apiProgress.id)
         }
-        try progress?.delete()
+        if let progress {
+          try playerManager.resetProgress(progress)
+        }
         actions.remove(.resetProgress)
         actions.insert(.markAsFinished)
         onProgressChanged?()

@@ -215,6 +215,19 @@ final class PlayerManager: ObservableObject, Sendable {
     WidgetCenter.shared.reloadAllTimelines()
   }
 
+  func resetProgress(_ progress: MediaProgress) throws {
+    if let currentPlayer = current as? BookPlayerModel, currentPlayer.id == progress.bookID {
+      currentPlayer.seekToTime(0)
+      progress.reset()
+      if let session = SessionManager.shared.current {
+        session.currentTime = 0
+        try? session.save()
+      }
+    } else {
+      try progress.delete()
+    }
+  }
+
   func showFullPlayer() {
     isShowingFullPlayer = true
   }

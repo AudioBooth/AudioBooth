@@ -34,7 +34,9 @@ extension BookActionable {
       try await Audiobookshelf.shared.progress.reset(progressID: apiProgress.id)
     }
 
-    try progress?.delete()
+    if let progress {
+      try PlayerManager.shared.resetProgress(progress)
+    }
   }
 
   public func download() throws {
