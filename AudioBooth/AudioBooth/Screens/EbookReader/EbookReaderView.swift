@@ -234,7 +234,7 @@ struct EbookReaderView: View {
         let player = playerManager.current
       {
         EbookMiniPlayer(player: player, scrubBarFrame: $scrubBarFrame, onTap: model.onMiniPlayerTapped)
-          .frame(width: max(readerWidth - 32, 0))
+          .frame(width: min(max(readerWidth - 32, 0), 500))
           .id(player.id)
       }
     }
