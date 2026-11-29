@@ -8,6 +8,7 @@ enum AppIntentError: Error, CustomLocalizedStringResourceConvertible {
   case notEnoughChapters(max: Int)
   case invalidDuration
   case bookmarkAlreadyExists
+  case audiobookNotOnWatch
 
   var localizedStringResource: LocalizedStringResource {
     switch self {
@@ -25,6 +26,8 @@ enum AppIntentError: Error, CustomLocalizedStringResourceConvertible {
       return "Duration must be greater than 0 minutes."
     case .bookmarkAlreadyExists:
       return "A bookmark already exists at this position."
+    case .audiobookNotOnWatch:
+      return "This audiobook is not downloaded on Apple Watch."
     }
   }
 }
