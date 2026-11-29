@@ -200,19 +200,19 @@ struct PlayerView: View {
   private var content: some View {
     Marquee(mode: marqueeLoopMode) {
       HStack {
-        Text(model.title)
+        Text(model.chapterTitle ?? model.title)
           .font(.caption2)
           .fontWeight(.medium)
           .multilineTextAlignment(.center)
 
-        if let author = model.author {
+        if model.chapterTitle == nil, let author = model.author {
           Text("by \(author)")
             .font(.footnote)
             .foregroundStyle(.secondary)
         }
       }
     }
-    .id(model.title)
+    .id(model.chapterTitle ?? model.title)
   }
 }
 

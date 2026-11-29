@@ -589,10 +589,23 @@ final class BookPlayerModel: PlayerView.Model {
     guard hasStartedPlayback else { return }
 
     var nowPlayingInfo = [String: Any]()
-    nowPlayingInfo[MPMediaItemPropertyTitle] = title
-    nowPlayingInfo[MPMediaItemPropertyArtist] = author
-    nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = totalDuration
-    nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = current
+
+    if book.chapters.count > 1, let chapterTitle,
+      book.chapters.indices.contains(currentChapterIndex)
+    {
+      let chapter = book.chapters[currentChapterIndex]
+      nowPlayingInfo[MPMediaItemPropertyTitle] = chapterTitle
+      nowPlayingInfo[MPMediaItemPropertyArtist] = title
+      nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = author
+      nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = chapter.duration
+      nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = chapterCurrent
+    } else {
+      nowPlayingInfo[MPMediaItemPropertyTitle] = title
+      nowPlayingInfo[MPMediaItemPropertyArtist] = author
+      nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = totalDuration
+      nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = current
+    }
+
     nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? Double(audioPlayer.rate) : 0.0
 
     MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlayingInfo
