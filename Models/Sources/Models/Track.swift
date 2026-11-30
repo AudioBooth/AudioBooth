@@ -81,11 +81,7 @@ public final class Track {
   public var localPath: URL? {
     guard let relativePath else { return nil }
 
-    guard
-      let appGroupURL = FileManager.default.containerURL(
-        forSecurityApplicationGroupIdentifier: "group.me.jgrenier.audioBS"
-      )
-    else {
+    guard let appGroupURL = FileManager.default.appGroupContainerURL else {
       return nil
     }
 

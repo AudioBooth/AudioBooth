@@ -50,9 +50,9 @@ struct AudioBoothWidgetProvider: TimelineProvider {
 
   @MainActor
   private func getCurrentBookEntry(for family: WidgetFamily) async -> AudioBoothWidgetEntry {
-    let sharedDefaults = UserDefaults(suiteName: "group.me.jgrenier.audioBS")
+    let sharedDefaults = UserDefaults.appGroup
 
-    let playbackState = sharedDefaults?.data(forKey: "playbackState")
+    let playbackState = sharedDefaults.data(forKey: "playbackState")
       .flatMap { try? JSONDecoder().decode(PlaybackState.self, from: $0) }
 
     var coverImage: UIImage?
@@ -73,9 +73,9 @@ struct AudioBoothWidgetProvider: TimelineProvider {
 
   @MainActor
   private func fetchRecentBooks(loadImages: Bool) async -> ([BookListEntry], [String: UIImage]) {
-    let sharedDefaults = UserDefaults(suiteName: "group.me.jgrenier.audioBS")
+    let sharedDefaults = UserDefaults.appGroup
 
-    guard let data = sharedDefaults?.data(forKey: "recentBooks"),
+    guard let data = sharedDefaults.data(forKey: "recentBooks"),
       let books = try? JSONDecoder().decode([BookListEntry].self, from: data)
     else {
       return ([], [:])

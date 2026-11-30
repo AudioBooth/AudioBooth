@@ -7,7 +7,7 @@ import WidgetKit
 struct MediumWidgetView: View {
   let entry: AudioBoothWidgetEntry
   let playbackState: PlaybackState
-  @AppStorage("timeRemainingAdjustsWithSpeed", store: UserDefaults(suiteName: "group.me.jgrenier.audioBS"))
+  @AppStorage("timeRemainingAdjustsWithSpeed", store: .appGroup)
   var timeRemainingAdjustsWithSpeed: Bool = true
 
   var body: some View {

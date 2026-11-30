@@ -15,11 +15,7 @@ final class StorageManager {
   }
 
   nonisolated private static func downloadedContentSize() -> Int64 {
-    guard
-      let appGroupURL = FileManager.default.containerURL(
-        forSecurityApplicationGroupIdentifier: "group.me.jgrenier.audioBS"
-      )
-    else {
+    guard let appGroupURL = FileManager.default.appGroupContainerURL else {
       return 0
     }
 

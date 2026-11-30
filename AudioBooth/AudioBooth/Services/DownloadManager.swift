@@ -12,13 +12,11 @@ import UIKit
 final class DownloadManager: NSObject, ObservableObject {
   static let shared = DownloadManager()
 
-  nonisolated static let appGroupIdentifier = "group.me.jgrenier.audioBS"
-
   nonisolated static let sessionIdentifier = "me.jgrenier.AudioBS.download"
 
   nonisolated static let appGroupContainer: URL = {
-    guard let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier) else {
-      fatalError("App group container '\(appGroupIdentifier)' not configured")
+    guard let url = FileManager.default.appGroupContainerURL else {
+      fatalError("App group container not configured")
     }
     return url
   }()

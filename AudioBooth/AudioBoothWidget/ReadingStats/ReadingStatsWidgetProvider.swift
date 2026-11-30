@@ -30,8 +30,7 @@ struct ReadingStatsWidgetProvider: TimelineProvider {
   }
 
   private func loadStats() -> WidgetStatsData? {
-    guard let sharedDefaults = UserDefaults(suiteName: "group.me.jgrenier.audioBS"),
-      let data = sharedDefaults.data(forKey: "listeningStats"),
+    guard let data = UserDefaults.appGroup.data(forKey: "listeningStats"),
       let stats = try? JSONDecoder().decode(WidgetStatsData.self, from: data)
     else {
       return nil

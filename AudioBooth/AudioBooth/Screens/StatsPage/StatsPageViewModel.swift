@@ -74,8 +74,7 @@ final class StatsPageViewModel: StatsPageView.Model {
     dailyGoalMinutes = minutes
     preferences.dailyGoalMinutes = minutes
 
-    if let sharedDefaults = UserDefaults(suiteName: "group.me.jgrenier.audioBS"),
-      let data = sharedDefaults.data(forKey: "listeningStats"),
+    if let data = UserDefaults.appGroup.data(forKey: "listeningStats"),
       var stats = try? JSONDecoder().decode(WidgetStatsData.self, from: data)
     {
       stats = WidgetStatsData(
@@ -86,7 +85,7 @@ final class StatsPageViewModel: StatsPageView.Model {
         daysInARow: stats.daysInARow
       )
       if let encoded = try? JSONEncoder().encode(stats) {
-        sharedDefaults.set(encoded, forKey: "listeningStats")
+        UserDefaults.appGroup.set(encoded, forKey: "listeningStats")
         WidgetCenter.shared.reloadTimelines(ofKind: "DailyGoalWidget")
       }
     }

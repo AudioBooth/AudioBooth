@@ -1,9 +1,10 @@
+import Models
 import PlayerIntents
 import SwiftUI
 
 extension Color {
   static var widgetAccent: Color {
-    guard let raw = UserDefaults(suiteName: "group.me.jgrenier.audioBS")?.string(forKey: "accentColor"),
+    guard let raw = UserDefaults.appGroup.string(forKey: "accentColor"),
       let color = Color(rawValue: raw)
     else {
       return .accentColor

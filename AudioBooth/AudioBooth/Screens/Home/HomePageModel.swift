@@ -527,7 +527,7 @@ extension HomePageModel {
       let coverURL: URL?
     }
 
-    let sharedDefaults = UserDefaults(suiteName: "group.me.jgrenier.audioBS")
+    let sharedDefaults = UserDefaults.appGroup
 
     do {
       let allProgress = try MediaProgress.fetchAll()
@@ -566,7 +566,7 @@ extension HomePageModel {
       }
 
       let data = try JSONEncoder().encode(books)
-      sharedDefaults?.set(data, forKey: "recentBooks")
+      sharedDefaults.set(data, forKey: "recentBooks")
       WidgetCenter.shared.reloadAllTimelines()
     } catch {
     }

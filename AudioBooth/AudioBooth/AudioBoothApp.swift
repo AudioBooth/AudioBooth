@@ -1,5 +1,6 @@
 import API
 import Logging
+import Models
 import PlayerIntents
 import SwiftUI
 import WidgetKit
@@ -75,8 +76,7 @@ struct AudioBoothApp: App {
   }
 
   private func syncAccentColorToWidget(_ color: Color?) {
-    let sharedDefaults = UserDefaults(suiteName: "group.me.jgrenier.audioBS")
-    sharedDefaults?.set(color?.rawValue, forKey: "accentColor")
+    UserDefaults.appGroup.set(color?.rawValue, forKey: "accentColor")
     WidgetCenter.shared.reloadAllTimelines()
   }
 

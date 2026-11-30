@@ -67,10 +67,8 @@ final class ListeningStatsCardModel: ListeningStatsCard.Model {
       daysInARow: daysInARow
     )
 
-    if let sharedDefaults = UserDefaults(suiteName: "group.me.jgrenier.audioBS"),
-      let encoded = try? JSONEncoder().encode(data)
-    {
-      sharedDefaults.set(encoded, forKey: "listeningStats")
+    if let encoded = try? JSONEncoder().encode(data) {
+      UserDefaults.appGroup.set(encoded, forKey: "listeningStats")
       WidgetCenter.shared.reloadTimelines(ofKind: "DailyGoalWidget")
       WidgetCenter.shared.reloadTimelines(ofKind: "WeeklyListeningWidget")
       WidgetCenter.shared.reloadTimelines(ofKind: "ListeningActivityWidget")
