@@ -693,7 +693,7 @@ final class DownloadManager: NSObject, ObservableObject {
       if resumeData == nil, active === download, let url = file.request.url,
         let server = Audiobookshelf.shared.authentication.server,
         relativePath.hasPrefix(server.id + "/"),
-        let credentials = try? await server.freshToken,
+        let credentials = try? await server.freshToken(policy: .download),
         Audiobookshelf.shared.authentication.server === server
       {
         file.request = authorizedRequest(url: url, credentials: credentials)
@@ -1330,7 +1330,7 @@ extension DownloadManager {
     guard
       let server = Audiobookshelf.shared.authentication.server,
       let serverURL = Audiobookshelf.shared.authentication.serverURL,
-      let credentials = try? await server.freshToken
+      let credentials = try? await server.freshToken(policy: .download)
     else {
       AppLogger.download.error("Missing authentication credentials")
       throw URLError(.userAuthenticationRequired)
