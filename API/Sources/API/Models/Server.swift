@@ -51,12 +51,12 @@ public final class Server {
 
   public var freshToken: Credentials {
     get async throws {
-      try await credentialsActor.freshCredentials
+      try await credentialsActor.credentials(policy: .default)
     }
   }
 
-  public func freshToken(validFor minimumValidity: TimeInterval) async throws -> Credentials {
-    try await credentialsActor.credentials(validFor: minimumValidity)
+  public func freshToken(policy: Credentials.Policy) async throws -> Credentials {
+    try await credentialsActor.credentials(policy: policy)
   }
 
   public let storage: UserDefaults

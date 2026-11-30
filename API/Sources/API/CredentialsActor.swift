@@ -11,18 +11,7 @@ actor CredentialsActor {
     self.server = server
   }
 
-  private static let expiryBuffer: TimeInterval = 60
-
-  var freshCredentials: Credentials {
-    get async throws {
-      try await credentials(validFor: Self.expiryBuffer)
-    }
-  }
-
-  /// Returns credentials that stay valid for at least `minimumValidity` seconds, refreshing if needed.
-  /// When asking for more than the usual buffer, a token that is still usable is returned if the
-  /// refresh cannot happen, so callers are never worse off than with `freshCredentials`.
-  func credentials(validFor minimumValidity: TimeInterval) async throws -> Credentials {
+  func credentials(policy: Credentials.Policy) async throws -> Credentials {
     guard let server else {
       throw Audiobookshelf.AudiobookshelfError.networkError("No server")
     }
@@ -39,11 +28,11 @@ actor CredentialsActor {
 
     let currentTime = Date().timeIntervalSince1970
 
-    if currentTime < (expiresAt - max(minimumValidity, Self.expiryBuffer)) {
+    if currentTime < (expiresAt - policy.minimumValidity) {
       return currentToken
     }
 
-    let isStillUsable = currentTime < (expiresAt - Self.expiryBuffer)
+    let isStillUsable = currentTime < (expiresAt - Credentials.Policy.default.minimumValidity)
 
     if refreshToken.isEmpty {
       if isStillUsable { return currentToken }
