@@ -65,7 +65,13 @@ struct GeneralPreferencesView: View {
         if preferences.accentColor != nil || preferences.colorScheme != .auto || iconModel.currentIcon != .default
           || preferences.appTheme != .sepia
         {
-          Button {
+          ConfirmationButton(
+            confirmation: .init(
+              title: "Reset Appearance?",
+              message: "This will restore the default app icon, theme, accent color, and color scheme.",
+              action: "Reset"
+            )
+          ) {
             preferences.accentColor = nil
             preferences.colorScheme = .auto
             preferences.appTheme = .sepia
