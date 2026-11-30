@@ -8,12 +8,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Apple Watch play audiobook shortcut - Play a specific audiobook downloaded on your watch from Siri, the Shortcuts app, or the Action button
+- Czech localization - AudioBooth is now available in Czech
+- Ebook mini player - On iOS 26, the ebook reader now shows a compact audio player while you read, with a new Mini Player toggle in the reader settings
 
 ### Changed
+- Apple Watch player - Now shows the current chapter title, and Now Playing shows the chapter's progress
+- Apple Watch playback errors - Downloaded books now only fall back to streaming when the file is missing or unreadable, otherwise a retryable error is shown
+- Ebook reader playback - Opening the player from the ebook reader when nothing is playing now loads the matching audiobook
 
 ### Fixed
-- Remove download - Fixed Remove Download on the book details page needing to be tapped twice
-- Long downloads - Downloads now start with a freshly renewed server sign-in, so they are much less likely to restart from the beginning after a brief network interruption
+- Remove download - Fixed Remove Download on the book details page needing to be tapped twice (thanks @dangitall)
+- Long downloads - Downloads now start with a freshly renewed server sign-in, so they are much less likely to restart from the beginning after a brief network interruption (thanks @dangitall)
+- Reset progress - Fixed resetting progress failing when the book had no progress on the server
+- Reset progress crash - Fixed a crash when resetting the progress of the item currently playing
+- Last played item - Fixed the last played book or episode not being restored on launch when a different library was selected
+- Session recovery - Fixed streaming playback not resuming at the right position after the server session is recreated
+- Accent color picker - Fixed the current accent color not showing as selected
+- Download indicators - Fixed book cards sometimes showing an outdated download state
+- Italian translation - Fixed a typo (thanks @gabrieledettorre)
 
 ## [1.14.0]
 
