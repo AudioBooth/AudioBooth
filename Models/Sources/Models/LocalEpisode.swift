@@ -32,11 +32,7 @@ public final class LocalEpisode {
   public var localCoverURL: URL? {
     guard let coverFile else { return nil }
 
-    guard
-      let appGroupURL = FileManager.default.containerURL(
-        forSecurityApplicationGroupIdentifier: AppGroup.identifier
-      )
-    else {
+    guard let appGroupURL = FileManager.default.appGroupContainerURL else {
       return nil
     }
 

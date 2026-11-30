@@ -46,8 +46,12 @@ struct WatchComplicationState: Codable {
 }
 
 enum WatchComplicationStorage {
-  private static let suiteName =
-    Bundle.main.object(forInfoDictionaryKey: "AppGroupIdentifier") as? String ?? "group.me.jgrenier.audioBS"
+  private static let suiteName: String = {
+    guard let identifier = Bundle.main.object(forInfoDictionaryKey: "AppGroupIdentifier") as? String else {
+      fatalError("AppGroupIdentifier is missing from Info.plist")
+    }
+    return identifier
+  }()
   private static let stateKey = "watchComplicationState"
 
   static var sharedDefaults: UserDefaults? {

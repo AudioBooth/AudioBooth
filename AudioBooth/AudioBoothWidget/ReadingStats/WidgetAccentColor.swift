@@ -4,7 +4,7 @@ import SwiftUI
 
 extension Color {
   static var widgetAccent: Color {
-    guard let raw = UserDefaults(suiteName: AppGroup.identifier)?.string(forKey: "accentColor"),
+    guard let raw = UserDefaults.appGroup.string(forKey: "accentColor"),
       let color = Color(rawValue: raw)
     else {
       return .accentColor

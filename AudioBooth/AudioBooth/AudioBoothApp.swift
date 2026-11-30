@@ -76,8 +76,7 @@ struct AudioBoothApp: App {
   }
 
   private func syncAccentColorToWidget(_ color: Color?) {
-    let sharedDefaults = UserDefaults(suiteName: AppGroup.identifier)
-    sharedDefaults?.set(color?.rawValue, forKey: "accentColor")
+    UserDefaults.appGroup.set(color?.rawValue, forKey: "accentColor")
     WidgetCenter.shared.reloadAllTimelines()
   }
 

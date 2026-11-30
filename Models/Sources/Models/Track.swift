@@ -81,11 +81,7 @@ public final class Track {
   public var localPath: URL? {
     guard let relativePath else { return nil }
 
-    guard
-      let appGroupURL = FileManager.default.containerURL(
-        forSecurityApplicationGroupIdentifier: AppGroup.identifier
-      )
-    else {
+    guard let appGroupURL = FileManager.default.appGroupContainerURL else {
       return nil
     }
 

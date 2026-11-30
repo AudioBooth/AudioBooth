@@ -13,7 +13,7 @@ struct RectangularBookWidgetView: View {
   }
   let action: Action
 
-  @AppStorage("timeRemainingAdjustsWithSpeed", store: UserDefaults(suiteName: AppGroup.identifier))
+  @AppStorage("timeRemainingAdjustsWithSpeed", store: .appGroup)
   var timeRemainingAdjustsWithSpeed: Bool = true
 
   var body: some View {
