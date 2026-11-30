@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Remove download - Fixed Remove Download on the book details page needing to be tapped twice
+- Long downloads - Downloads now start with a freshly renewed server sign-in, so they are much less likely to restart from the beginning after a brief network interruption
 
 ## [1.14.0]
 

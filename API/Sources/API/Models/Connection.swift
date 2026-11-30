@@ -73,6 +73,20 @@ public enum Credentials: Codable, Sendable {
   }
 }
 
+extension Credentials {
+  public enum Policy: Sendable {
+    case `default`
+    case download
+
+    var minimumValidity: TimeInterval {
+      switch self {
+      case .default: 60
+      case .download: 50 * 60
+      }
+    }
+  }
+}
+
 public struct JWT {
   public enum Category: String {
     case access
