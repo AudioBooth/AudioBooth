@@ -2,7 +2,9 @@ import SwiftUI
 
 struct SleepPreferencesView: View {
   @Environment(\.appTheme) var theme
+  @Environment(\.openURL) private var openURL
   @ObservedObject private var preferences = UserPreferences.shared
+  @State private var isShowingNotificationsOffAlert = false
 
   private let durationOptions: [TimeInterval] = [300, 600, 900, 1200, 1800, 2700, 3600]
   private let chapterOptions: [Int] = [1, 2, 3]
@@ -111,6 +113,38 @@ struct SleepPreferencesView: View {
             .foregroundStyle(.secondary)
         }
         .listRowBackground(theme.colors.background.card)
+
+        Toggle(isOn: $preferences.timerEndNotification) {
+          PreferenceRow(
+            systemImage: "bell",
+            tint: .orange,
+            title: "Notify When Timer Ends",
+            subtitle: "Sends a notification when the timer ends, useful for Shortcuts automations."
+          )
+        }
+        .listRowBackground(theme.colors.background.card)
+        .onChange(of: preferences.timerEndNotification) { _, isOn in
+          guard isOn else { return }
+          Task {
+            let service = TimerNotificationService()
+            if await service.isDenied() {
+              preferences.timerEndNotification = false
+              isShowingNotificationsOffAlert = true
+            } else if await !service.requestAuthorizationIfNeeded() {
+              preferences.timerEndNotification = false
+            }
+          }
+        }
+        .alert("Notifications Are Off", isPresented: $isShowingNotificationsOffAlert) {
+          Button("Cancel", role: .cancel) {}
+          Button("Open Settings") {
+            if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+              openURL(url)
+            }
+          }
+        } message: {
+          Text("Allow notifications for AudioBooth in Settings to get notified when the sleep timer ends.")
+        }
       } header: {
         Text("Sleep Timer")
       }

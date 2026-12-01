@@ -1,12 +1,17 @@
 import Foundation
 import UserNotifications
 
-final class AlarmNotificationService {
+final class TimerNotificationService {
   private let center = UNUserNotificationCenter.current()
-  private let identifier = "playerAlarm"
+  private let alarmIdentifier = "playerAlarm"
+  private let timerEndedIdentifier = "sleepTimerEnded"
   let soundFileName = "alarm_tone.wav"
 
   init() {}
+
+  func isDenied() async -> Bool {
+    await center.notificationSettings().authorizationStatus == .denied
+  }
 
   func requestAuthorizationIfNeeded() async -> Bool {
     let settings = await center.notificationSettings()
@@ -25,8 +30,8 @@ final class AlarmNotificationService {
     }
   }
 
-  func schedule(triggerDate: Date) async {
-    cancel()
+  func scheduleAlarm(triggerDate: Date) async {
+    cancelAlarm()
 
     let interval = max(1, triggerDate.timeIntervalSinceNow)
     let content = UNMutableNotificationContent()
@@ -37,7 +42,7 @@ final class AlarmNotificationService {
     )
 
     let request = UNNotificationRequest(
-      identifier: identifier,
+      identifier: alarmIdentifier,
       content: content,
       trigger: UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
     )
@@ -45,8 +50,16 @@ final class AlarmNotificationService {
     try? await center.add(request)
   }
 
-  func cancel() {
-    center.removePendingNotificationRequests(withIdentifiers: [identifier])
-    center.removeDeliveredNotifications(withIdentifiers: [identifier])
+  func cancelAlarm() {
+    center.removePendingNotificationRequests(withIdentifiers: [alarmIdentifier])
+    center.removeDeliveredNotifications(withIdentifiers: [alarmIdentifier])
+  }
+
+  func postTimerEnded() {
+    let content = UNMutableNotificationContent()
+    content.title = String(localized: "Sleep timer ended")
+
+    let request = UNNotificationRequest(identifier: timerEndedIdentifier, content: content, trigger: nil)
+    center.add(request)
   }
 }

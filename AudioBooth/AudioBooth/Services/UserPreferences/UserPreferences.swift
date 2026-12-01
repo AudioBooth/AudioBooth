@@ -67,6 +67,9 @@ final class UserPreferences: ObservableObject {
   @AppStorage("timerPauseBehavior")
   var timerPauseBehavior: TimerPauseBehavior = .none
 
+  @AppStorage("timerEndNotification")
+  var timerEndNotification: Bool = false
+
   @AppStorage("alarmFadeOut")
   var alarmFadeOut: Double = 10.0
 

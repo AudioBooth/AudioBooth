@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Apple Watch play audiobook shortcut - Play a specific audiobook downloaded on your watch from Siri, the Shortcuts app, or the Action button
 - Czech localization - AudioBooth is now available in Czech
 - Ebook mini player - On iOS 26, the ebook reader now shows a compact audio player while you read, with a new Mini Player toggle in the reader settings
+- Sleep timer notification - A new option in Sleep Timer and Alarm settings sends a notification when the sleep timer ends, which can trigger Shortcuts automations on iOS 27
 
 ### Changed
 - Apple Watch player - Now shows the current chapter title, and Now Playing shows the chapter's progress

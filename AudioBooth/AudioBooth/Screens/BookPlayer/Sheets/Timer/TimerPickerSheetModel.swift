@@ -16,7 +16,7 @@ final class TimerPickerSheetViewModel: TimerPickerSheet.Model {
   let player: AudioPlayer
   private let chapters: ChapterPickerSheet.Model?
   private let speed: FloatPickerSheet.Model
-  private let alarmNotificationService = AlarmNotificationService()
+  private let notificationService = TimerNotificationService()
 
   private static var carriedEndDate: Date?
 
@@ -372,6 +372,10 @@ final class TimerPickerSheetViewModel: TimerPickerSheet.Model {
     pauseLiveActivity(remaining: originalTimerDuration)
     SleepTimerActivityCleanup.shared.schedule(for: .expired)
 
+    if preferences.timerEndNotification {
+      notificationService.postTimerEnded()
+    }
+
     AppLogger.player.info("Timer expired - playback paused")
   }
 
@@ -428,6 +432,9 @@ final class TimerPickerSheetViewModel: TimerPickerSheet.Model {
     current = .none
     pauseLiveActivity(remaining: 0)
     SleepTimerActivityCleanup.shared.schedule(for: .expired)
+    if preferences.timerEndNotification {
+      notificationService.postTimerEnded()
+    }
     AppLogger.player.info("Chapter timer expired - playback paused")
   }
 
@@ -658,7 +665,7 @@ final class TimerPickerSheetViewModel: TimerPickerSheet.Model {
     alarmSoundPlayer = nil
     player.volume = Float(preferences.volumeLevel)
     completedAlert = nil
-    alarmNotificationService.cancel()
+    notificationService.cancelAlarm()
     isPresented = false
   }
 
@@ -764,9 +771,9 @@ final class TimerPickerSheetViewModel: TimerPickerSheet.Model {
   private func scheduleAlarmNotification(triggerDate: Date) {
     Task { [weak self] in
       guard let self else { return }
-      let hasPermission = await alarmNotificationService.requestAuthorizationIfNeeded()
+      let hasPermission = await notificationService.requestAuthorizationIfNeeded()
       guard hasPermission else { return }
-      await alarmNotificationService.schedule(triggerDate: triggerDate)
+      await notificationService.scheduleAlarm(triggerDate: triggerDate)
     }
   }
 
