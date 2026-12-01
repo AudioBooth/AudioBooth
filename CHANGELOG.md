@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Czech localization - AudioBooth is now available in Czech
 - Ebook mini player - On iOS 26, the ebook reader now shows a compact audio player while you read, with a new Mini Player toggle in the reader settings
 - Sleep timer notification - A new option in Sleep Timer and Alarm settings sends a notification when the sleep timer ends, which can trigger Shortcuts automations on iOS 27
+- Get Now Playing shortcut - A new Shortcuts action returns the title, author, and current chapter of what is loaded in the player
 
 ### Changed
 - Apple Watch player - Now shows the current chapter title, and Now Playing shows the chapter's progress

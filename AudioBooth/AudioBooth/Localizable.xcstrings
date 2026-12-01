@@ -23058,6 +23058,64 @@
         }
       }
     },
+    "Get now playing" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Získat právě přehrávané"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hent det, der afspilles nu"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuelle Wiedergabe abrufen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtener lo que se está reproduciendo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir la lecture en cours"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni in riproduzione"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получить текущее воспроизведение"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取正在播放的内容"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取得正在播放的內容"
+          }
+        }
+      }
+    },
     "Getting ready… %@" : {
       "localizations" : {
         "cs" : {
@@ -45409,6 +45467,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "繼續播放指定資料庫中最近播放的內容。"
+          }
+        }
+      }
+    },
+    "Returns the title, author, and current chapter of the item loaded in the player." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vrátí název, autora a aktuální kapitolu položky načtené v přehrávači."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Returnerer titel, forfatter og aktuelt kapitel for det emne, der er indlæst i afspilleren."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gibt Titel, Autor und aktuelles Kapitel des im Player geladenen Titels zurück."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devuelve el título, el autor y el capítulo actual del elemento cargado en el reproductor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renvoie le titre, l'auteur et le chapitre en cours de l'élément chargé dans le lecteur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restituisce titolo, autore e capitolo corrente dell'elemento caricato nel player."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возвращает название, автора и текущую главу объекта, загруженного в плеер."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回播放器中已载入内容的标题、作者和当前章节。"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傳回播放器中已載入內容的標題、作者和目前章節。"
           }
         }
       }
