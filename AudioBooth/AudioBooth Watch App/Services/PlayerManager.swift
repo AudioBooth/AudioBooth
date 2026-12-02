@@ -38,6 +38,13 @@ final class PlayerManager: ObservableObject {
     isShowingFullPlayer = true
   }
 
+  func presentCurrentIfPlaying() {
+    guard isPlayingOnWatch, !isShowingFullPlayer else { return }
+
+    presented = current
+    isShowingFullPlayer = true
+  }
+
   func activate(_ player: BookPlayerModel) {
     guard current !== player else { return }
 

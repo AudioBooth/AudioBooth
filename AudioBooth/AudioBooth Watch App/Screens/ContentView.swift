@@ -6,6 +6,9 @@ struct ContentView: View {
 
   @State private var player: PlayerView.Model?
   @State private var showRemotePlayer = false
+  @State private var shouldPresentPlayerOnActive = true
+
+  @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
     NavigationStack {
@@ -26,6 +29,19 @@ struct ContentView: View {
             self.player = model
           } else if !newValue {
             self.player = nil
+          }
+        }
+        .onChange(of: scenePhase, initial: true) { _, newValue in
+          switch newValue {
+          case .background:
+            shouldPresentPlayerOnActive = true
+          case .active:
+            guard shouldPresentPlayerOnActive else { return }
+            shouldPresentPlayerOnActive = false
+            guard player == nil, !showRemotePlayer else { return }
+            playerManager.presentCurrentIfPlaying()
+          default:
+            break
           }
         }
     }
