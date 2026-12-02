@@ -108,7 +108,7 @@ struct HomePage: View {
         Button {
           showingSettings = true
         } label: {
-          Image(systemName: "gear")
+          Label("Settings", systemImage: "gear")
         }
         .tint(.primary)
       }
@@ -459,8 +459,9 @@ extension HomePage {
       } label: {
         HStack(spacing: 4) {
           #if !targetEnvironment(macCatalyst)
-          Text(verbatim: "●")
-            .foregroundStyle(connectionStatusColor)
+          Circle()
+            .fill(connectionStatusColor)
+            .frame(width: 10, height: 10)
           #endif
           Text(libraries.current?.name ?? "Server")
             .bold()
