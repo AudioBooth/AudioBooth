@@ -267,6 +267,10 @@ extension PlayerManager: PlayerManagerProtocol {
     await start(bookID, autoPlay: true)
   }
 
+  func play(_ bookID: String, at time: TimeInterval) async {
+    await start(bookID, autoPlay: true, startTime: time)
+  }
+
   func open(_ bookID: String) async {
     await start(bookID, autoPlay: false)
   }
@@ -275,7 +279,7 @@ extension PlayerManager: PlayerManagerProtocol {
     await start(episodeID: episodeID, podcastID: podcastID, autoPlay: false)
   }
 
-  private func start(_ bookID: String, autoPlay: Bool) async {
+  private func start(_ bookID: String, autoPlay: Bool, startTime: TimeInterval? = nil) async {
     do {
       if current?.id != bookID {
         if let localBook = try LocalBook.fetch(bookID: bookID) {
@@ -292,6 +296,10 @@ extension PlayerManager: PlayerManagerProtocol {
           case nil: return
           }
         }
+      }
+
+      if let startTime, let player = current as? BookPlayerModel {
+        player.seekToTime(startTime)
       }
 
       if autoPlay {

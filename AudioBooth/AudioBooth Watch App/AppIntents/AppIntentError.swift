@@ -9,6 +9,7 @@ enum AppIntentError: Error, CustomLocalizedStringResourceConvertible {
   case invalidDuration
   case bookmarkAlreadyExists
   case audiobookNotOnWatch
+  case chapterOutOfRange(max: Int)
 
   var localizedStringResource: LocalizedStringResource {
     switch self {
@@ -28,6 +29,8 @@ enum AppIntentError: Error, CustomLocalizedStringResourceConvertible {
       return "A bookmark already exists at this position."
     case .audiobookNotOnWatch:
       return "This audiobook is not downloaded on Apple Watch."
+    case .chapterOutOfRange(let max):
+      return "Chapter must be between 1 and \(max)."
     }
   }
 }
