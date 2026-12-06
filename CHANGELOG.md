@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Chromecast support - Cast playback to Chromecast devices from the player (thanks @damsonaldson)
+- Play audiobook from chapter shortcut - A new Shortcuts action on iPhone and Apple Watch starts a specific audiobook at the chapter you choose
 - Apple Watch play audiobook shortcut - Play a specific audiobook downloaded on your watch from Siri, the Shortcuts app, or the Action button
 - Czech localization - AudioBooth is now available in Czech
 - Ebook mini player - On iOS 26, the ebook reader now shows a compact audio player while you read, with a new Mini Player toggle in the reader settings
@@ -15,11 +17,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Get Now Playing shortcut - A new Shortcuts action returns the title, author, and current chapter of what is loaded in the player
 
 ### Changed
+- Apple Watch player on return - The player now opens automatically when you return to the watch app during playback
+- Reset appearance - Resetting the appearance settings now asks for confirmation first
 - Apple Watch player - Now shows the current chapter title, and Now Playing shows the chapter's progress
 - Apple Watch playback errors - Downloaded books now only fall back to streaming when the file is missing or unreadable, otherwise a retryable error is shown
 - Ebook reader playback - Opening the player from the ebook reader when nothing is playing now loads the matching audiobook
 
 ### Fixed
+- Home navigation bar on iPad - Fixed the Settings button and library picker not displaying correctly on iPad
 - Remove download - Fixed Remove Download on the book details page needing to be tapped twice (thanks @dangitall)
 - Long downloads - Downloads now start with a freshly renewed server sign-in, so they are much less likely to restart from the beginning after a brief network interruption (thanks @dangitall)
 - Reset progress - Fixed resetting progress failing when the book had no progress on the server
