@@ -244,8 +244,10 @@ struct BookPlayer: View {
     ToolbarItem(placement: .topBarTrailing) {
       HStack(spacing: 0) {
         #if !targetEnvironment(macCatalyst)
-        CastButton()
-          .frame(width: 36, height: 36)
+        if preferences.showCastButton {
+          CastButton()
+            .frame(width: 36, height: 36)
+        }
         #endif
         AirPlayButton()
           .frame(width: 36, height: 36)

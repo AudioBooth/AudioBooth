@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Chromecast support - Cast playback to Chromecast devices from the player (thanks @damsonaldson)
+- Chromecast support - Cast playback to Chromecast devices from the player, after turning on the Chromecast Button option in Player settings (thanks @damsonaldson)
 - Play audiobook from chapter shortcut - A new Shortcuts action on iPhone and Apple Watch starts a specific audiobook at the chapter you choose
 - Apple Watch play audiobook shortcut - Play a specific audiobook downloaded on your watch from Siri, the Shortcuts app, or the Action button
 - Czech localization - AudioBooth is now available in Czech

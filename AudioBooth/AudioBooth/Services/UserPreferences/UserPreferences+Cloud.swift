@@ -31,6 +31,7 @@ extension UserPreferences {
     "showSystemVolumeSlider",
     "keepScreenAwakeInPlayer",
     "positionSyncOffers",
+    "showCastButton",
     "mixWithOtherAudio",
     "pauseAtZeroVolume",
     "volumeLevel",

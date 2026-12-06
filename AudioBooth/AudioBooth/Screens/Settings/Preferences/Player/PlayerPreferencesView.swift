@@ -94,6 +94,18 @@ struct PlayerPreferencesView: View {
           )
         }
         .listRowBackground(theme.colors.background.card)
+
+        #if !targetEnvironment(macCatalyst)
+        Toggle(isOn: $preferences.showCastButton) {
+          PreferenceRow(
+            systemImage: "tv.and.mediabox",
+            tint: .indigo,
+            title: "Chromecast Button",
+            subtitle: "Show the cast button in the player"
+          )
+        }
+        .listRowBackground(theme.colors.background.card)
+        #endif
       } header: {
         Text("Behavior")
       }
