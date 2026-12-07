@@ -15,11 +15,15 @@ public final class AuthenticationService: ObservableObject {
 
   private var connections: [String: Connection] = [:] {
     didSet {
-      if !connections.isEmpty {
-        guard let data = try? JSONEncoder().encode(connections) else { return }
-        try? keychain.set(data, forKey: Keys.connections)
-      } else {
-        try? keychain.deleteItem(forKey: Keys.connections)
+      do {
+        if !connections.isEmpty {
+          let data = try JSONEncoder().encode(connections)
+          try keychain.set(data, forKey: Keys.connections)
+        } else {
+          try keychain.deleteItem(forKey: Keys.connections)
+        }
+      } catch {
+        AppLogger.authentication.error("Failed to persist connections to keychain: \(error)")
       }
     }
   }

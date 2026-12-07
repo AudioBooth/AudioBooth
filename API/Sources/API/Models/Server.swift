@@ -41,6 +41,11 @@ public final class Server {
     return false
   }
 
+  public var needsTokenRefresh: Bool {
+    guard case .bearer(_, _, let expiresAt, _) = token else { return false }
+    return Date().timeIntervalSince1970 >= expiresAt - Credentials.Policy.default.minimumValidity
+  }
+
   func expireAccessToken() {
     guard case .bearer(let accessToken, let refreshToken, _, let legacyToken) = token else { return }
     token = .bearer(accessToken: accessToken, refreshToken: refreshToken, expiresAt: 0, legacyToken: legacyToken)
