@@ -31,13 +31,12 @@ final class StoragePreferencesViewModel: StoragePreferencesView.Model {
       let currentBookID = PlayerManager.shared.current?.id
       let servers = Audiobookshelf.shared.authentication.servers
 
-      await DownloadManager.shared.deleteAllServerData()
-
       for server in servers.values {
         guard let context = try? ModelContextProvider.shared.context(for: server.id) else { continue }
 
         if let books = try? context.fetch(FetchDescriptor<LocalBook>()) {
           for book in books where book.bookID != currentBookID {
+            NarrationImporter.shared.removeNarration(from: book)
             context.delete(book)
           }
         }
@@ -57,6 +56,8 @@ final class StoragePreferencesViewModel: StoragePreferencesView.Model {
 
         try? context.save()
       }
+
+      await DownloadManager.shared.deleteAllServerData()
 
       try? await Task.sleep(for: .seconds(0.5))
       await loadStorageInfo()
