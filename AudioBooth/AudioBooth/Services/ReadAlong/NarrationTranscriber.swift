@@ -381,20 +381,24 @@ nonisolated private extension SpeechTranscriber.Result {
     text.runs.flatMap { run -> [TranscribedWord] in
       guard let range = run.audioTimeRange else { return [] }
 
-      let tokens = String(text[run.range].characters)
-        .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+      let runText = String(text[run.range].characters)
+      let tokens = ReadAlongText.normalizedWordsWithRanges(in: runText)
       guard !tokens.isEmpty else { return [] }
 
-      let secondsPerToken = max(range.duration.seconds, 0) / Double(tokens.count)
+      let duration = max(range.duration.seconds, 0)
+      let totalUnits = tokens.reduce(0) { $0 + max(runText[$1.range].count, 1) }
+      var cursor = 0
 
-      return tokens.enumerated().compactMap { offset, token in
-        let normalized = ReadAlongText.normalize(token)
-        guard !normalized.isEmpty else { return nil }
+      return tokens.map { token in
+        let units = max(runText[token.range].count, 1)
+        let start = range.start.seconds + duration * (Double(cursor) / Double(totalUnits))
+        cursor += units
+        let end = range.start.seconds + duration * (Double(cursor) / Double(totalUnits))
         return TranscribedWord(
-          text: String(token),
-          normalized: normalized,
-          start: range.start.seconds + secondsPerToken * Double(offset),
-          end: range.start.seconds + secondsPerToken * Double(offset + 1)
+          text: String(runText[token.range]),
+          normalized: token.word,
+          start: start,
+          end: end
         )
       }
     }

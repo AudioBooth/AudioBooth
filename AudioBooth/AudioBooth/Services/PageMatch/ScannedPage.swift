@@ -71,7 +71,11 @@ nonisolated struct ScannedPage: Sendable {
       }
 
       if !output.isEmpty {
-        output += " "
+        let prevCJK = output.unicodeScalars.last.map(ReadAlongText.isCJK) ?? false
+        let nextCJK = trimmed.unicodeScalars.first.map(ReadAlongText.isCJK) ?? false
+        if !(prevCJK && nextCJK) {
+          output += " "
+        }
       }
       output += trimmed
     }
