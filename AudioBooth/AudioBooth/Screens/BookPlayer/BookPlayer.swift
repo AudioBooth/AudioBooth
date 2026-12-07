@@ -12,6 +12,14 @@ struct BookPlayer: View {
   @ObservedObject private var playerManager = PlayerManager.shared
   @ObservedObject private var preferences = UserPreferences.shared
 
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  @Namespace private var coverNamespace
+
+  private var matchedCoverNamespace: Namespace.ID? {
+    reduceMotion ? nil : coverNamespace
+  }
+
   private var supportedOrientations: UIInterfaceOrientationMask {
     switch preferences.playerOrientation {
     case .auto:
@@ -61,7 +69,7 @@ struct BookPlayer: View {
       .animation(.easeInOut, value: model.isLocked)
       .animation(.easeInOut, value: model.positionSyncMessage)
       .orientationLock(supportedOrientations)
-      .onAppear(perform: model.onAppear)
+      .task(id: model.id) { model.onAppear() }
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           Button(
@@ -309,32 +317,55 @@ struct BookPlayer: View {
   }
 
   private func portraitLayout(artworkHeight: CGFloat?) -> some View {
-    VStack(spacing: 0) {
-      VStack(spacing: 0) {
-        Artwork(model: model)
-          .frame(height: artworkHeight)
+    Group {
+      if let transcript = model.transcript, transcript.isShown, artworkHeight == nil {
+        BookPlayerTranscriptLayout(model: model, transcript: transcript, namespace: matchedCoverNamespace)
+      } else {
+        VStack(spacing: 0) {
+          artworkPane
+            .frame(height: artworkHeight)
 
-        Spacer(minLength: 24)
+          Spacer(minLength: 24)
 
-        VStack(spacing: 32) {
-          chaptersDisplay
-          BookPlayerPlaybackSection(model: model)
+          VStack(spacing: 32) {
+            chaptersDisplay
+            BookPlayerPlaybackSection(model: model)
+          }
+          .frame(maxWidth: 800)
+          .disabled(model.isLoading)
+
+          Spacer(minLength: 24)
+
+          BookPlayerControlBar(model: model)
+            .disabled(model.isLoading)
         }
-        .frame(maxWidth: 800)
-
-        Spacer(minLength: 24)
-
-        bottomControlBar
+        .zIndex(1)
       }
-      .padding(.horizontal, 24)
-      .disabled(model.isLoading)
-      .allowsHitTesting(!model.isLocked)
+    }
+    .padding(.horizontal, 24)
+    .allowsHitTesting(!model.isLocked)
+    .animation(.easeInOut(duration: 0.3), value: model.transcript?.isShown)
+  }
+
+  private var artworkPane: some View {
+    Group {
+      if let transcript = model.transcript, transcript.isShown {
+        TranscriptView(model: transcript)
+      } else {
+        Artwork(model: model, namespace: matchedCoverNamespace)
+      }
+    }
+    .overlay(alignment: .bottomTrailing) {
+      if let transcript = model.transcript, !model.isLocked {
+        TranscriptToggle(model: transcript)
+      }
     }
   }
 
   private func landscapeLayout(artworkWidth: CGFloat?) -> some View {
     HStack(spacing: 24) {
-      Artwork(model: model)
+      artworkPane
+        .animation(.easeInOut(duration: 0.3), value: model.transcript?.isShown)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         .containerRelativeFrame(.horizontal) { width, _ in artworkWidth ?? width * 0.4 }
 
@@ -345,16 +376,16 @@ struct BookPlayer: View {
 
         BookPlayerPlaybackSection(model: model)
 
-        bottomControlBar
+        BookPlayerControlBar(model: model)
 
         Spacer()
       }
       .frame(maxWidth: .infinity)
       .padding(.horizontal, 24)
       .disabled(model.isLoading)
-      .allowsHitTesting(!model.isLocked)
     }
     .padding(.horizontal, 24)
+    .allowsHitTesting(!model.isLocked)
   }
 
   @ViewBuilder
@@ -387,27 +418,6 @@ struct BookPlayer: View {
     }
   }
 
-  private var bottomControlBar: some View {
-    let bar = HStack(alignment: .bottom, spacing: 0) {
-      ForEach(preferences.playerControls) { control in
-        controlButton(for: control)
-      }
-    }
-    .foregroundColor(.white.opacity(0.7))
-    .lineLimit(1)
-
-    return Group {
-      if #available(iOS 26.0, *) {
-        bar.padding(6).glassEffect(.regular, in: .capsule)
-      } else {
-        bar.padding(6).background(.ultraThinMaterial, in: .capsule)
-      }
-    }
-    .padding(.vertical, 12)
-    .buttonStyle(.borderless)
-    .opacity(model.isLocked ? 0 : 1)
-  }
-
   private var unlockOverlay: some View {
     VStack {
       Spacer()
@@ -437,182 +447,6 @@ struct BookPlayer: View {
     .padding(.bottom, 24)
     .transition(.opacity)
   }
-
-  @ViewBuilder
-  private func controlButton(for control: PlayerControl) -> some View {
-    switch control {
-    case .speed:
-      ControlButton(control: control) {
-        model.speed.isPresented = true
-      } icon: {
-        Text(verbatim: "\(model.speed.value.formatted(.number.precision(.fractionLength(0...2))))×")
-          .font(.system(size: 16, weight: .medium))
-          .fixedSize()
-      }
-
-    case .timer:
-      let isActive: Bool = {
-        if case .none = model.timer.current { return false }
-        return true
-      }()
-      ControlButton(control: control) { model.timer.isPresented = true }
-        .foregroundStyle(isActive ? Color.accentColor : Color.white.opacity(0.7))
-
-    case .bookmarks:
-      if model.bookmarks != nil {
-        ControlButton(control: control, action: model.onBookmarksTapped)
-      }
-
-    case .history:
-      if model.history != nil {
-        ControlButton(control: control, action: model.onHistoryTapped)
-      }
-
-    case .volume:
-      ControlButton(control: control) { model.volume.isPresented = true }
-
-    case .equalizer:
-      ControlButton(control: control) { model.equalizer.isPresented = true }
-
-    case .lock:
-      ControlButton(control: control, action: model.onLockTapped)
-
-    case .pageMatch:
-      if model.supportsPageMatch {
-        ControlButton(control: control, action: model.onPageMatchTapped)
-      }
-    }
-  }
-}
-
-extension BookPlayer {
-  struct ControlButton<Icon: View>: View {
-    @ObservedObject private var preferences = UserPreferences.shared
-
-    let control: PlayerControl
-    let action: () -> Void
-    let icon: Icon
-
-    init(control: PlayerControl, action: @escaping () -> Void, @ViewBuilder icon: () -> Icon) {
-      self.control = control
-      self.action = action
-      self.icon = icon()
-    }
-
-    init(control: PlayerControl, action: @escaping () -> Void) where Icon == Image {
-      self.init(control: control, action: action) {
-        Image(systemName: control.systemImage)
-      }
-    }
-
-    var body: some View {
-      Button {
-        Haptics.impact(.soft)
-        action()
-      } label: {
-        VStack(spacing: 6) {
-          icon
-            .font(.system(size: 20))
-            .frame(height: 20)
-          if !preferences.hidePlayerControlLabels {
-            Text(control.displayName)
-              .font(.caption2)
-          }
-        }
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .contentShape(.rect)
-      }
-    }
-  }
-}
-
-extension BookPlayer {
-  struct Artwork: View {
-    @ObservedObject var model: Model
-
-    var body: some View {
-      NavigationLink(
-        value: model.podcastID != nil
-          ? NavigationDestination.podcast(id: model.podcastID ?? model.id)
-          : NavigationDestination.book(id: model.id)
-      ) {
-        Cover(url: model.coverURL, style: .plain)
-          .frame(minWidth: 200, maxWidth: 600, minHeight: 200, maxHeight: 600)
-          .aspectRatio(1, contentMode: .fit)
-          .shadow(color: .black.opacity(0.5), radius: 20, x: 0, y: 10)
-      }
-      .accessibilityLabel("Book details")
-      .overlay(alignment: .topLeading) {
-        let progress = model.playbackProgress.totalProgress.formatted(.percent.precision(.fractionLength(0)))
-        badge(text: Text(progress), accessibilityLabel: progress)
-      }
-      .overlay(alignment: .topTrailing) {
-        VStack(alignment: .trailing, spacing: 6) {
-          timerOverlay
-          alarmOverlay
-        }
-      }
-      .buttonStyle(.plain)
-    }
-
-    @ViewBuilder
-    private var timerOverlay: some View {
-      switch model.timer.current {
-      case .preset(let seconds), .custom(let seconds):
-        let text = Duration.seconds(seconds).formatted(
-          .units(
-            allowed: [.hours, .minutes, .seconds],
-            width: .narrow
-          )
-        )
-        let remaining = Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds]))
-        let accessibilityLabel = "Sleep timer: \(remaining) remaining"
-        badge(icon: "timer", text: Text(text), accessibilityLabel: accessibilityLabel)
-      case .chapters(let count):
-        let label = count > 1 ? "End of \(count) chapters" : "End of chapter"
-        let accessibilityLabel = "Sleep timer: \(label)"
-        badge(icon: "timer", text: Text(label), accessibilityLabel: accessibilityLabel)
-      case .atTime, .duration, .none:
-        EmptyView()
-      }
-    }
-
-    @ViewBuilder
-    private var alarmOverlay: some View {
-      if case .atTime(let trigger) = model.timer.current {
-        badge(
-          icon: "bell.fill",
-          text: Text(
-            timerInterval: min(Date(), trigger)...trigger,
-            pauseTime: nil,
-            countsDown: true,
-            showsHours: true
-          ),
-          accessibilityLabel: "Alarm set"
-        )
-      }
-    }
-
-    @ViewBuilder
-    private func badge(icon: String? = nil, text: Text, accessibilityLabel: String) -> some View {
-      HStack(spacing: 4) {
-        if let icon {
-          Image(systemName: icon)
-        }
-        text
-      }
-      .font(.footnote)
-      .fontWeight(.bold)
-      .padding(.horizontal, 8)
-      .padding(.vertical, 4)
-      .background(Color.black.opacity(0.7))
-      .foregroundColor(.white)
-      .clipShape(.capsule)
-      .padding(4)
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(accessibilityLabel)
-    }
-  }
 }
 
 extension BookPlayer {
@@ -634,6 +468,7 @@ extension BookPlayer {
     var bookmarks: BookmarkViewerSheet.Model?
     var history: PlaybackHistorySheet.Model?
     var equalizer: EqualizerSheet.Model
+    var transcript: TranscriptView.Model?
     var playbackProgress: PlaybackProgressView.Model
 
     var downloadState: DownloadManager.DownloadState

@@ -325,6 +325,8 @@ final class DownloadManager: NSObject, ObservableObject {
   }
 
   func registerDownloadedFile(relativePath: String) {
+    guard !TranscriptLoader.extensions.contains(where: { relativePath.hasSuffix($0) }) else { return }
+
     let components = relativePath.split(separator: "/").map(String.init)
     guard components.count >= 4 else { return }
     guard components[0] == Audiobookshelf.shared.authentication.server?.id else { return }
@@ -1459,6 +1461,19 @@ extension DownloadManager {
         )
         totalBytes += expectedSize
       }
+
+      for match in TranscriptLoader.matches(for: book.tracks ?? [], in: book.libraryFiles, allowsFallback: true) {
+        files.append(
+          makeTranscriptFile(
+            match,
+            itemID: itemID,
+            directoryPath: directoryPath,
+            index: match.track.index,
+            context: context
+          )
+        )
+        totalBytes += match.file.metadata.size
+      }
     }
 
     guard !files.isEmpty else {
@@ -1507,15 +1522,40 @@ extension DownloadManager {
       "api/items/\(podcastID)/file/\(ino)/download"
     )
 
-    let file = makeFile(
-      url: trackURL,
-      relativePath: "\(directoryPath)/0\(audioTrack.sanitizedExt)",
-      expectedSize: expectedSize,
+    var files = [
+      makeFile(
+        url: trackURL,
+        relativePath: "\(directoryPath)/0\(audioTrack.sanitizedExt)",
+        expectedSize: expectedSize,
+        credentials: context.credentials
+      )
+    ]
+    var totalBytes = expectedSize
+
+    for match in TranscriptLoader.matches(for: [audioTrack], in: podcast.libraryFiles, allowsFallback: false) {
+      files.append(
+        makeTranscriptFile(match, itemID: podcastID, directoryPath: directoryPath, index: 0, context: context)
+      )
+      totalBytes += match.file.metadata.size
+    }
+
+    AppLogger.download.info("Planned \(totalBytes.formattedByteSize) for episode: \(episodeID)")
+    return (files, totalBytes)
+  }
+
+  private func makeTranscriptFile(
+    _ match: TranscriptLoader.Match,
+    itemID: String,
+    directoryPath: String,
+    index: Int,
+    context: ServerContext
+  ) -> DownloadFile {
+    makeFile(
+      url: context.serverURL.appendingPathComponent("api/items/\(itemID)/file/\(match.file.ino)/download"),
+      relativePath: "\(directoryPath)/\(index)\(match.file.metadata.ext.lowercased())",
+      expectedSize: match.file.metadata.size,
       credentials: context.credentials
     )
-
-    AppLogger.download.info("Planned \(expectedSize.formattedByteSize) for episode: \(episodeID)")
-    return ([file], expectedSize)
   }
 }
 

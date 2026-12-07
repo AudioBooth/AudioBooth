@@ -47,6 +47,7 @@ final class BookPlayerModel: BookPlayer.Model {
   private var hasPlayedThisSession = false
   private var hasRecordedCompletion = false
   private var narrationProgressSync: NarrationProgressSync?
+  private var hasLoadedTranscript = false
 
   convenience init(_ book: Book) {
     self.init(
@@ -354,6 +355,51 @@ final class BookPlayerModel: BookPlayer.Model {
 
   override func onAppear() {
     refreshPositionSyncOffer()
+    loadTranscript()
+  }
+
+  private func loadTranscript() {
+    guard !hasLoadedTranscript, episodeID == nil || podcastID != nil else { return }
+    hasLoadedTranscript = true
+
+    let itemID = podcastID ?? id
+    let episodeID = episodeID
+
+    Task { [weak self] in
+      if let cached = await TranscriptLoader.cached(itemID: itemID, episodeID: episodeID) {
+        self?.showTranscript(cached)
+      }
+
+      if let cues = await TranscriptLoader.load(itemID: itemID, episodeID: episodeID) {
+        self?.showTranscript(cues)
+      } else {
+        self?.hasLoadedTranscript = false
+      }
+    }
+  }
+
+  private func showTranscript(_ cues: [TranscriptCue]) {
+    guard !cues.isEmpty else {
+      transcript = nil
+      return
+    }
+
+    if let transcript = transcript as? TranscriptViewModel {
+      guard transcript.cues != cues else { return }
+      transcript.update(cues: cues)
+    } else {
+      transcript = TranscriptViewModel(
+        cues: cues,
+        mediaProgress: mediaProgress,
+        playbackRate: { [weak self] in
+          guard let self, self.isPlaying, !self.isLoading else { return 0 }
+          return self.speed.value
+        },
+        onSeek: { [weak self] time in
+          self?.seekToTime(time)
+        }
+      )
+    }
   }
 
   private func refreshPositionSyncOffer() {

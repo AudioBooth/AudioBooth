@@ -32,4 +32,19 @@ public final class MiscService {
 
     _ = try await networkService.send(request)
   }
+
+  public func fetchLibraryFile(itemID: String, ino: String) async throws -> Data {
+    guard let networkService = audiobookshelf.networkService else {
+      throw Audiobookshelf.AudiobookshelfError.networkError(
+        "Network service not configured. Please login first."
+      )
+    }
+
+    let request = NetworkRequest<Data>(
+      path: "/api/items/\(itemID)/file/\(ino)",
+      method: .get
+    )
+
+    return try await networkService.send(request).value
+  }
 }

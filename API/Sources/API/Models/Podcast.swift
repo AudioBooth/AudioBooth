@@ -8,6 +8,7 @@ public struct Podcast: Codable, Sendable {
   public let updatedAt: Date
   public let numEpisodesIncomplete: Int?
   public let recentEpisode: PodcastEpisode?
+  public let libraryFiles: [Book.LibraryFile]?
 
   enum CodingKeys: String, CodingKey {
     case id
@@ -17,6 +18,7 @@ public struct Podcast: Codable, Sendable {
     case updatedAt
     case numEpisodesIncomplete
     case recentEpisode
+    case libraryFiles
   }
 
   @MainActor

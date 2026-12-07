@@ -17,6 +17,7 @@ public struct AudioTrack: Codable, Sendable {
 
   public struct Metadata: Codable, Sendable {
     public let filename: String?
+    public let relPath: String?
     public let ext: String?
     public let size: Int64?
   }
