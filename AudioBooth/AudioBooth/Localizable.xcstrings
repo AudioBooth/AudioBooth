@@ -6099,6 +6099,12 @@
             "value" : "Consenti le notifiche per AudioBooth in Impostazioni per ricevere un avviso quando lo sleep-timer termina."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「設定」でAudioBoothの通知を許可すると、スリープタイマーの終了時に通知を受け取れます。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12193,6 +12199,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pulsante Chromecast"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chromecastボタン"
           }
         },
         "ru" : {
@@ -25466,6 +25478,12 @@
             "value" : "Ottieni in riproduzione"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生中の項目を取得"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26898,6 +26916,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nascondi trascrizione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしを非表示"
           }
         },
         "ru" : {
@@ -39615,6 +39639,12 @@
             "value" : "Le notifiche sono disattivate"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知がオフです"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39671,6 +39701,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notifica alla fine del timer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タイマー終了時に通知"
           }
         },
         "ru" : {
@@ -40850,6 +40886,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apri Impostazioni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定を開く"
           }
         },
         "ru" : {
@@ -42356,6 +42398,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Riproduci ${target} dal capitolo ${chapter}"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${target}をチャプター${chapter}から再生"
           }
         },
         "ru" : {
@@ -50221,6 +50269,12 @@
             "value" : "Restituisce titolo, autore e capitolo corrente dell'elemento caricato nel player."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレイヤーに読み込まれている項目のタイトル、著者、現在のチャプターを返します。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -52586,6 +52640,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Invia una notifica alla fine del timer, utile per le automazioni di Comandi rapidi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タイマー終了時に通知を送信します。ショートカットのオートメーションに便利です。"
           }
         },
         "ru" : {
@@ -55346,6 +55406,12 @@
             "value" : "Mostra il pulsante di trasmissione nel player"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレイヤーにキャストボタンを表示します"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -55534,6 +55600,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostra trascrizione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしを表示"
           }
         },
         "ru" : {
@@ -57894,6 +57966,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sleep-timer terminato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スリープタイマーが終了しました"
           }
         },
         "ru" : {

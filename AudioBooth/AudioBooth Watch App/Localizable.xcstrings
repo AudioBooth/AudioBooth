@@ -1279,6 +1279,12 @@
             "value" : "Capitolo"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャプター"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1337,6 +1343,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il capitolo deve essere compreso tra 1 e %lld."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャプターは1から%lldの間で指定してください。"
           }
         },
         "ru" : {
@@ -3673,6 +3685,12 @@
             "value" : "Riproduci ${target} dal capitolo ${chapter}"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${target}をチャプター${chapter}から再生"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3797,6 +3815,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Riproduci audiolibro da un capitolo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャプターを指定してオーディオブックを再生"
           }
         },
         "ru" : {
@@ -4049,6 +4073,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Riproduce un audiolibro scaricato specifico a partire da un capitolo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロード済みの指定したオーディオブックを、選択したチャプターから再生します。"
           }
         },
         "ru" : {

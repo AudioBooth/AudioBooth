@@ -884,6 +884,12 @@
             "value" : "Riproduci ${target} dal capitolo ${chapter}"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${target}をチャプター${chapter}から再生"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
