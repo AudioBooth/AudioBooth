@@ -1,6 +1,7 @@
 @preconcurrency import AVFoundation
 import Foundation
 import Logging
+import NaturalLanguage
 import Speech
 
 @available(iOS 26.0, *)
@@ -178,8 +179,9 @@ nonisolated private extension NarrationTranscriber {
       }
 
       group.addTask {
+        let tokenizer = ReadAlongText.makeTokenizer(language: self.locale.identifier(.bcp47))
         for try await result in transcriber.results {
-          for word in result.timedWords {
+          for word in result.timedWords(using: tokenizer) {
             yield(word)
           }
         }
@@ -377,30 +379,73 @@ nonisolated private extension NarrationTranscriber {
 
 @available(iOS 26.0, *)
 nonisolated private extension SpeechTranscriber.Result {
-  var timedWords: [TranscribedWord] {
-    text.runs.flatMap { run -> [TranscribedWord] in
-      guard let range = run.audioTimeRange else { return [] }
+  private struct TimedRun {
+    let range: Range<Int>
+    let start: TimeInterval
+    let end: TimeInterval
 
+    func time(at offset: Int) -> TimeInterval {
+      guard range.upperBound > range.lowerBound else { return start }
+      if offset <= range.lowerBound { return start }
+      if offset >= range.upperBound { return end }
+      let fraction = Double(offset - range.lowerBound) / Double(range.upperBound - range.lowerBound)
+      return start + (end - start) * fraction
+    }
+  }
+
+  func timedWords(using tokenizer: NLTokenizer) -> [TranscribedWord] {
+    var fullText = ""
+    var timedRuns: [TimedRun] = []
+
+    for run in text.runs {
       let runText = String(text[run.range].characters)
-      let tokens = ReadAlongText.normalizedWordsWithRanges(in: runText)
-      guard !tokens.isEmpty else { return [] }
+      let baseOffset = fullText.utf16.count
+      fullText += runText
 
-      let duration = max(range.duration.seconds, 0)
-      let totalUnits = tokens.reduce(0) { $0 + max(runText[$1.range].count, 1) }
-      var cursor = 0
-
-      return tokens.map { token in
-        let units = max(runText[token.range].count, 1)
-        let start = range.start.seconds + duration * (Double(cursor) / Double(totalUnits))
-        cursor += units
-        let end = range.start.seconds + duration * (Double(cursor) / Double(totalUnits))
-        return TranscribedWord(
-          text: String(runText[token.range]),
-          normalized: token.word,
-          start: start,
-          end: end
-        )
+      guard let timeRange = run.audioTimeRange,
+        timeRange.start.seconds.isFinite,
+        let first = runText.firstIndex(where: { $0.isLetter || $0.isNumber }),
+        let last = runText.lastIndex(where: { $0.isLetter || $0.isNumber })
+      else {
+        continue
       }
+
+      let activeStart = baseOffset + first.utf16Offset(in: runText)
+      let activeEnd = baseOffset + runText.index(after: last).utf16Offset(in: runText)
+      let start = timeRange.start.seconds
+      let duration = timeRange.duration.seconds.isFinite ? max(timeRange.duration.seconds, 0) : 0
+      timedRuns.append(TimedRun(range: activeStart..<activeEnd, start: start, end: start + duration))
+    }
+
+    guard !timedRuns.isEmpty else { return [] }
+
+    let tokens = ReadAlongText.normalizedWordsWithRanges(in: fullText, tokenizer: tokenizer)
+    var runIndex = 0
+
+    return tokens.compactMap { token in
+      let tokenStart = token.range.lowerBound.utf16Offset(in: fullText)
+      let tokenEnd = token.range.upperBound.utf16Offset(in: fullText)
+
+      while runIndex < timedRuns.count, timedRuns[runIndex].range.upperBound <= tokenStart {
+        runIndex += 1
+      }
+      guard runIndex < timedRuns.count, timedRuns[runIndex].range.lowerBound < tokenEnd else {
+        return nil
+      }
+
+      var lastRunIndex = runIndex
+      while lastRunIndex + 1 < timedRuns.count, timedRuns[lastRunIndex + 1].range.lowerBound < tokenEnd {
+        lastRunIndex += 1
+      }
+
+      let start = timedRuns[runIndex].time(at: tokenStart)
+      let end = max(start, timedRuns[lastRunIndex].time(at: tokenEnd))
+      return TranscribedWord(
+        text: String(fullText[token.range]),
+        normalized: token.word,
+        start: start,
+        end: end
+      )
     }
   }
 }

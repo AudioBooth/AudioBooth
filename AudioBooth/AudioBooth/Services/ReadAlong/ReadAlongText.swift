@@ -16,39 +16,31 @@ nonisolated enum ReadAlongText {
 
   static func isCJK(_ scalar: UnicodeScalar) -> Bool {
     switch scalar.value {
-    case 0x3000...0x303F,  // CJK Symbols and Punctuation
-      0x3040...0x309F,  // Hiragana
-      0x30A0...0x30FF,  // Katakana
-      0x31F0...0x31FF,  // Katakana Phonetic Extensions
-      0x3400...0x4DBF,  // CJK Unified Ideographs Extension A
-      0x4E00...0x9FFF,  // CJK Unified Ideographs
-      0xF900...0xFAFF,  // CJK Compatibility Ideographs
-      0xFF00...0xFFEF,  // Halfwidth and Fullwidth Forms
-      0x20000...0x2A6DF:  // CJK Unified Ideographs Extension B
+    case 0x3000...0x30FF,
+      0x31F0...0x31FF,
+      0x3400...0x4DBF,
+      0x4E00...0x9FFF,
+      0xF900...0xFAFF,
+      0xFF00...0xFFEF,
+      0x20000...0x2A6DF:
       true
     default:
       false
     }
   }
 
-  static func containsScriptWithoutSpaces(_ text: some StringProtocol) -> Bool {
+  private static func containsScriptWithoutSpaces(_ text: some StringProtocol) -> Bool {
     text.unicodeScalars.contains { scalar in
+      if isCJK(scalar) {
+        return true
+      }
       switch scalar.value {
-      case 0x0E00...0x0E7F,  // Thai
-        0x0E80...0x0EFF,  // Lao
-        0x1000...0x109F,  // Myanmar
-        0x1780...0x17FF,  // Khmer
-        0x3040...0x309F,  // Hiragana
-        0x30A0...0x30FF,  // Katakana
-        0x31F0...0x31FF,  // Katakana Phonetic Extensions
-        0x3400...0x4DBF,  // CJK Extension A
-        0x4E00...0x9FFF,  // CJK Unified Ideographs
-        0xF900...0xFAFF,  // CJK Compatibility Ideographs
-        0xFF65...0xFF9F,  // Halfwidth Katakana
-        0x20000...0x2A6DF:  // CJK Extension B
-        true
+      case 0x0E00...0x0EFF,
+        0x1000...0x109F,
+        0x1780...0x17FF:
+        return true
       default:
-        false
+        return false
       }
     }
   }
@@ -73,26 +65,37 @@ nonisolated enum ReadAlongText {
   }
 
   static func normalize(_ token: some StringProtocol) -> String {
+    let normalized: String
     if containsCJK(token) {
-      // Preserve Japanese dakuten/handakuten (は/ば/ぱ) while normalizing width and case.
       let folded = token.folding(options: [.caseInsensitive, .widthInsensitive], locale: nil)
-      let hiragana = katakanaToHiragana(folded)
-      let alphanumerics = hiragana.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }
-      let stripped = String(String.UnicodeScalarView(alphanumerics))
-      return abbreviationExpansions[stripped] ?? stripped
+      normalized = katakanaToHiragana(folded)
+    } else {
+      normalized = token.folding(options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: nil)
     }
-
-    let folded = token.folding(options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: nil)
-    let alphanumerics = folded.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }
+    let alphanumerics = normalized.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }
     let stripped = String(String.UnicodeScalarView(alphanumerics))
     return abbreviationExpansions[stripped] ?? stripped
+  }
+
+  static func makeTokenizer(language: String? = nil) -> NLTokenizer {
+    let tokenizer = NLTokenizer(unit: .word)
+    if let language, !language.isEmpty {
+      let nlLanguage = NLLanguage(rawValue: language)
+      if nlLanguage != .undetermined {
+        tokenizer.setLanguage(nlLanguage)
+      }
+    }
+    return tokenizer
   }
 
   static func normalizedWords(in text: String) -> [String] {
     normalizedWordsWithRanges(in: text).map(\.word)
   }
 
-  static func normalizedWordsWithRanges(in text: String) -> [(word: String, range: Range<String.Index>)] {
+  static func normalizedWordsWithRanges(
+    in text: String,
+    tokenizer: NLTokenizer? = nil
+  ) -> [(word: String, range: Range<String.Index>)] {
     guard containsScriptWithoutSpaces(text) else {
       return text.wordTokens.compactMap { token in
         let word = normalize(token)
@@ -100,8 +103,10 @@ nonisolated enum ReadAlongText {
       }
     }
 
-    let tokenizer = NLTokenizer(unit: .word)
+    let tokenizer = tokenizer ?? NLTokenizer(unit: .word)
     tokenizer.string = text
+    defer { tokenizer.string = nil }
+
     var results: [(word: String, range: Range<String.Index>)] = []
     tokenizer.enumerateTokens(in: text.startIndex..<text.endIndex) { range, _ in
       let word = normalize(text[range])
