@@ -39,6 +39,12 @@
             "value" : "%@ rimanenti"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "残り%@"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -95,6 +101,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ oggi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日 %@"
           }
         },
         "ru" : {
@@ -164,6 +176,12 @@
             "value" : "Obiettivo giornaliero"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1日の目標"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -224,6 +242,12 @@
             "value" : "Giorno"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -280,6 +304,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mappa di calore in stile GitHub del tuo ascolto quotidiano"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "毎日の再生状況をGitHub風のヒートマップで表示します"
           }
         },
         "ru" : {
@@ -340,6 +370,12 @@
             "value" : "Ascolta ora"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今すぐ聴く"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -396,6 +432,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Attività di ascolto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生アクティビティ"
           }
         },
         "ru" : {
@@ -458,6 +500,12 @@
             "value" : "Minuti"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -514,6 +562,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nessun dato di ascolto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生データがありません"
           }
         },
         "ru" : {
@@ -574,6 +628,12 @@
             "value" : "Nessun libro recente"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近のブックはありません"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -630,6 +690,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In riproduzione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生中"
           }
         },
         "ru" : {
@@ -690,6 +756,12 @@
             "value" : "di %lld min"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/ %lld分"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -746,6 +818,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apri la riproduzione in corso o un libro recente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生中または最近のブックを開く"
           }
         },
         "ru" : {
@@ -806,6 +884,12 @@
             "value" : "Riproduci ${target} dal capitolo ${chapter}"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${target}をチャプター${chapter}から再生"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -862,6 +946,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Riproduci/Pausa"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生/一時停止"
           }
         },
         "ru" : {
@@ -922,6 +1012,12 @@
             "value" : "Controllo rapido riproduci/pausa con avanzamento"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進捗表示付きのクイック再生/一時停止"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -978,6 +1074,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Visualizza la tua attività di ascolto dell'ultima settimana"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去1週間の再生アクティビティを表示します"
           }
         },
         "ru" : {
@@ -1038,6 +1140,12 @@
             "value" : "Seleziona un libro per continuare"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブックを選択して開始"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1094,6 +1202,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostra l'audiolibro in riproduzione o i libri recenti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在再生中のオーディオブックまたは最近のブックを表示します"
           }
         },
         "ru" : {
@@ -1154,6 +1268,12 @@
             "value" : "Timer"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タイマー"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1212,6 +1332,12 @@
             "value" : "Monitora i progressi del tuo obiettivo di ascolto giornaliero"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1日の再生目標の進捗を追跡します"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1268,6 +1394,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ascolto settimanale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "週間再生"
           }
         },
         "ru" : {

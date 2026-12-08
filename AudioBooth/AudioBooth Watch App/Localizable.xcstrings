@@ -45,6 +45,12 @@
             "value" : "%@ rimanenti"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "残り%@"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -128,6 +134,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld capitoli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldチャプター"
           }
         },
         "ru" : {
@@ -216,6 +228,12 @@
             "value" : "Esiste già un segnalibro in questa posizione."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この位置にはすでにブックマークがあります。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -274,6 +292,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aggiungi un segnalibro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブックマークを追加"
           }
         },
         "ru" : {
@@ -336,6 +360,12 @@
             "value" : "Aggiungi segnalibro"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブックマークを追加"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -396,6 +426,12 @@
             "value" : "Aggiungi segnalibro"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブックマークを追加"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -452,6 +488,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aggiungi segnalibro ${content}"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブックマーク「${content}」を追加"
           }
         },
         "ru" : {
@@ -514,6 +556,12 @@
             "value" : "Aggiunge un segnalibro alla posizione corrente dell’audiolibro in riproduzione."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生中のオーディオブックの現在位置にブックマークを追加します。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -572,6 +620,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sei già al primo capitolo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すでに最初のチャプターです。"
           }
         },
         "ru" : {
@@ -634,6 +688,12 @@
             "value" : "Sei già all'ultimo capitolo."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すでに最後のチャプターです。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -692,6 +752,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audiolibro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オーディオブック"
           }
         },
         "ru" : {
@@ -755,6 +821,12 @@
             "value" : "Disponibile offline"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフラインで利用可能"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -813,6 +885,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Segnalibro aggiunto a %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」にブックマークを追加しました"
           }
         },
         "ru" : {
@@ -875,6 +953,12 @@
             "value" : "Segnalibri"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブックマーク"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -933,6 +1017,12 @@
             "value" : "di %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "著者: %@"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -989,6 +1079,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annulla il download"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードをキャンセル"
           }
         },
         "ru" : {
@@ -1051,6 +1147,12 @@
             "value" : "Annulla timer di spegnimento"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スリープタイマーをキャンセル"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1109,6 +1211,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annulla tutti i timer di spegnimento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定中のスリープタイマーをキャンセルします。"
           }
         },
         "ru" : {
@@ -1171,6 +1279,12 @@
             "value" : "Capitolo"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャプター"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1231,6 +1345,12 @@
             "value" : "Il capitolo deve essere compreso tra 1 e %lld."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャプターは1から%lldの間で指定してください。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1289,6 +1409,12 @@
             "value" : "Capitoli"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャプター"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1345,6 +1471,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chiudi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閉じる"
           }
         },
         "ru" : {
@@ -1407,6 +1539,12 @@
             "value" : "Contenuto"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内容"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1465,6 +1603,12 @@
             "value" : "Continua ad ascoltare"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生を続ける"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1521,6 +1665,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PREDEFINITO"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デフォルト"
           }
         },
         "ru" : {
@@ -1583,6 +1733,12 @@
             "value" : "Download"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロード"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1639,6 +1795,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il download era danneggiato. Riproduzione in streaming."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードファイルが破損していたため、ストリーミング再生に切り替えます。"
           }
         },
         "ru" : {
@@ -1701,6 +1863,12 @@
             "value" : "Scaricati"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロード済み"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1757,6 +1925,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In download"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロード中"
           }
         },
         "ru" : {
@@ -1819,6 +1993,12 @@
             "value" : "Durata"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1877,6 +2057,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Durata del timer di sospensione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スリープタイマーの時間"
           }
         },
         "ru" : {
@@ -1939,6 +2125,12 @@
             "value" : "La durata deve essere maggiore di 0 minuti."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間は0分より長くする必要があります。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1997,6 +2189,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Durata del salto indietro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "巻き戻す時間"
           }
         },
         "ru" : {
@@ -2059,6 +2257,12 @@
             "value" : "Durata del salto in avanti"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "早送りする時間"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2119,6 +2323,12 @@
             "value" : "Fine del capitolo"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャプター終了時"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2177,6 +2387,12 @@
             "value" : "Connessione non riuscita. Tocca per riprovare."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続に失敗しました。タップして再試行してください。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2233,6 +2449,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossibile caricare i libri."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブックの読み込みに失敗しました。"
           }
         },
         "ru" : {
@@ -2295,6 +2517,12 @@
             "value" : "Impossibile caricare gli episodi."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エピソードの読み込みに失敗しました。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2353,6 +2581,12 @@
             "value" : "iPhone non raggiungibile.\nApri AudioBooth sul tuo iPhone e riprova."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhoneに接続できません。\niPhoneでAudioBoothを開いてもう一度お試しください。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2409,6 +2643,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ripeti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ループ"
           }
         },
         "ru" : {
@@ -2471,6 +2711,12 @@
             "value" : "Minuti"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2529,6 +2775,12 @@
             "value" : "Altro"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その他"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2585,6 +2837,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Errore di rete. Tocca per riprovare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ネットワークエラー。タップして再試行してください。"
           }
         },
         "ru" : {
@@ -2647,6 +2905,12 @@
             "value" : "Prossimo capitolo"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次のチャプター"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2705,6 +2969,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non è in riproduzione alcun audiolibro."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在再生中のオーディオブックはありません。"
           }
         },
         "ru" : {
@@ -2767,6 +3037,12 @@
             "value" : "Non ci sono abbastanza capitoli rimanenti. Il massimo è %lld."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "残りのチャプター数が不足しています。最大値は%lldです。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2827,6 +3103,12 @@
             "value" : "Numero di capitoli (0 = capitolo corrente)"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャプター数（0 = 現在のチャプター）"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2880,6 +3162,12 @@
           }
         },
         "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
@@ -2943,6 +3231,12 @@
             "value" : "Una volta"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1回"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2999,6 +3293,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opzioni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オプション"
           }
         },
         "ru" : {
@@ -3061,6 +3361,12 @@
             "value" : "Pausa riproduzione"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生を一時停止"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3117,6 +3423,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In pausa %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一時停止: %@"
           }
         },
         "ru" : {
@@ -3179,6 +3491,12 @@
             "value" : "Pausa a %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に一時停止"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3239,6 +3557,12 @@
             "value" : "Mette in pausa l'audiolibro in riproduzione."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生中のオーディオブックを一時停止します。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3297,6 +3621,12 @@
             "value" : "Riproduci ${target}"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${target}を再生"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3353,6 +3683,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Riproduci ${target} dal capitolo ${chapter}"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${target}をチャプター${chapter}から再生"
           }
         },
         "ru" : {
@@ -3415,6 +3751,12 @@
             "value" : "Riproduci audiolibro"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オーディオブックを再生"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3475,6 +3817,12 @@
             "value" : "Riproduci audiolibro da un capitolo"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャプターを指定してオーディオブックを再生"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3531,6 +3879,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Riproduci su iPhone"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhoneで再生"
           }
         },
         "ru" : {
@@ -3591,6 +3945,12 @@
             "value" : "Errore di riproduzione"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生エラー"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3647,6 +4007,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Riproduzione non riuscita."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生に失敗しました。"
           }
         },
         "ru" : {
@@ -3709,6 +4075,12 @@
             "value" : "Riproduce un audiolibro scaricato specifico a partire da un capitolo."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロード済みの指定したオーディオブックを、選択したチャプターから再生します。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3769,6 +4141,12 @@
             "value" : "Riproduce un audiolibro scaricato specifico."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロード済みの指定したオーディオブックを再生します。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3825,6 +4203,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Capitolo precedente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前のチャプター"
           }
         },
         "ru" : {
@@ -3885,6 +4269,12 @@
             "value" : "Aggiorna"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3943,6 +4333,12 @@
             "value" : "Rimuovi dall'orologio"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watchから削除"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3999,6 +4395,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Riprendi il download"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードを再開"
           }
         },
         "ru" : {
@@ -4061,6 +4463,12 @@
             "value" : "Riprendi l'ultimo ascolto"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前回の続きを再生"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4119,6 +4527,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Riprendi la riproduzione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生を再開"
           }
         },
         "ru" : {
@@ -4181,6 +4595,12 @@
             "value" : "Riprende l'ultimo audiolibro o episodio di podcast ascoltato."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最後に再生したオーディオブックまたはポッドキャストのエピソードを再開します。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4237,6 +4657,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Riprova"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再試行"
           }
         },
         "ru" : {
@@ -4299,6 +4725,12 @@
             "value" : "Imposta timer di spegnimento"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スリープタイマーを設定"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4357,6 +4789,12 @@
             "value" : "Imposta timer di spegnimento per ${duration}"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スリープタイマーを${duration}に設定"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4413,6 +4851,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Imposta timer di spegnimento alla fine di ${chapters} capitoli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スリープタイマーを${chapters}チャプター終了時に設定"
           }
         },
         "ru" : {
@@ -4475,6 +4919,12 @@
             "value" : "Imposta il timer di spegnimento alla fine del capitolo"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スリープタイマーをチャプター終了時に設定"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4533,6 +4983,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Imposta timer di spegnimento con durata"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間を指定してスリープタイマーを設定"
           }
         },
         "ru" : {
@@ -4595,6 +5051,12 @@
             "value" : "Imposta il timer di spegnimento per mettere in pausa dopo una durata specificata."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指定した時間後に再生を一時停止するようスリープタイマーを設定します。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4653,6 +5115,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Imposta il timer di spegnimento per mettere in pausa alla fine di un numero specificato di capitoli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指定したチャプター数の終了時に再生を一時停止するようスリープタイマーを設定します。"
           }
         },
         "ru" : {
@@ -4715,6 +5183,12 @@
             "value" : "Indietro"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "巻き戻し"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4771,6 +5245,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Indietro di ${duration}"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${duration}巻き戻す"
           }
         },
         "ru" : {
@@ -4833,6 +5313,12 @@
             "value" : "Indietro per la durata specificata"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指定した時間だけ巻き戻す"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4893,6 +5379,12 @@
             "value" : "Avanti"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "早送り"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4949,6 +5441,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avanti di ${duration}"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${duration}早送り"
           }
         },
         "ru" : {
@@ -5011,6 +5509,12 @@
             "value" : "Salta avanti per la durata specificata"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指定した時間だけ早送りする"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5069,6 +5573,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salta al capitolo successivo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次のチャプターへスキップ"
           }
         },
         "ru" : {
@@ -5131,6 +5641,12 @@
             "value" : "Salta al capitolo precedente"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前のチャプターへスキップ"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5189,6 +5705,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salta all’indietro nell’audiolibro in riproduzione di una durata specificata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在再生中のオーディオブックを指定した時間だけ巻き戻します。"
           }
         },
         "ru" : {
@@ -5251,6 +5773,12 @@
             "value" : "Salta avanti nell’audiolibro in riproduzione di una durata specificata."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在再生中のオーディオブックを指定した時間だけ早送りします。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5309,6 +5837,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passa al capitolo successivo dell’audiolibro in riproduzione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在再生中のオーディオブックの次のチャプターへスキップします。"
           }
         },
         "ru" : {
@@ -5371,6 +5905,12 @@
             "value" : "Passa al capitolo precedente dell’audiolibro in riproduzione."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在再生中のオーディオブックの前のチャプターへスキップします。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5429,6 +5969,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ferma a fine capitolo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャプター終了時に停止"
           }
         },
         "ru" : {
@@ -5491,6 +6037,12 @@
             "value" : "Sleep-timer"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スリープタイマー"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5551,6 +6103,12 @@
             "value" : "Sleep-timer annullato"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スリープタイマーをキャンセルしました"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5607,6 +6165,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lo sleep-timer non è disponibile sul tuo iPhone al momento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在、iPhoneでスリープタイマーを利用できません。"
           }
         },
         "ru" : {
@@ -5667,6 +6231,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sleep-timer impostato su %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スリープタイマーを%@に設定しました"
           }
         },
         "ru" : {
@@ -5753,6 +6323,12 @@
             "value" : "Sleep-timer impostato alla fine di %lld capitoli"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スリープタイマーを%lldチャプター終了時に設定しました"
+          }
+        },
         "ru" : {
           "variations" : {
             "plural" : {
@@ -5837,6 +6413,12 @@
             "value" : "Sleep-timer impostato alla fine del capitolo corrente"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スリープタイマーを現在のチャプター終了時に設定しました"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5895,6 +6477,12 @@
             "value" : "Velocità"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生速度"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5951,6 +6539,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Velocità (%@×)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生速度 (%@×)"
           }
         },
         "ru" : {
@@ -6013,6 +6607,12 @@
             "value" : "Avvia"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6071,6 +6671,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il titolo del segnalibro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブックマークのタイトル"
           }
         },
         "ru" : {
@@ -6133,6 +6739,12 @@
             "value" : "L'audiolibro corrente non ha capitoli."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在のオーディオブックにはチャプターがありません。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6193,6 +6805,12 @@
             "value" : "Questo audiolibro non è scaricato su Apple Watch."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このオーディオブックはApple Watchにダウンロードされていません。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6249,6 +6867,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scorrimento del titolo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タイトルのスクロール"
           }
         },
         "ru" : {
@@ -6311,6 +6935,12 @@
             "value" : "Disattiva"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフにする"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6369,6 +6999,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Come deve essere chiamato il segnalibro?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブックマークの名前はどうしますか？"
           }
         },
         "ru" : {
