@@ -79,11 +79,8 @@ nonisolated enum ReadAlongText {
 
   static func makeTokenizer(language: String? = nil) -> NLTokenizer {
     let tokenizer = NLTokenizer(unit: .word)
-    if let language, !language.isEmpty {
-      let nlLanguage = NLLanguage(rawValue: language)
-      if nlLanguage != .undetermined {
-        tokenizer.setLanguage(nlLanguage)
-      }
+    if let language, let code = Locale.Language(identifier: language).languageCode {
+      tokenizer.setLanguage(NLLanguage(rawValue: code.identifier))
     }
     return tokenizer
   }
@@ -103,7 +100,7 @@ nonisolated enum ReadAlongText {
       }
     }
 
-    let tokenizer = tokenizer ?? NLTokenizer(unit: .word)
+    let tokenizer = tokenizer ?? makeTokenizer()
     tokenizer.string = text
     defer { tokenizer.string = nil }
 
