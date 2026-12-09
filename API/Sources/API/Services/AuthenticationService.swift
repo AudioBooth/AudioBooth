@@ -528,16 +528,31 @@ public final class AuthenticationService: ObservableObject {
     var headers = server.customHeaders
     headers["x-refresh-token"] = refreshToken
 
-    let request = NetworkRequest<Response>(
-      path: "/auth/refresh",
-      method: .post,
-      body: nil,
-      headers: headers,
-      timeout: 120
-    )
+    func sendRefresh(timeout: TimeInterval) async throws -> Response.User {
+      let request = NetworkRequest<Response>(
+        path: "/auth/refresh",
+        method: .post,
+        body: nil,
+        headers: headers,
+        timeout: timeout
+      )
+      return try await networkService.send(request).value.user
+    }
 
-    let response = try await networkService.send(request)
-    let user = response.value.user
+    func sendRefreshWithRetries() async throws -> Response.User {
+      for timeout: TimeInterval in [30, 60] {
+        do {
+          return try await sendRefresh(timeout: timeout)
+        } catch let error as URLError where error.code == .timedOut {
+          AppLogger.authentication.warning(
+            "Token refresh timed out after \(Int(timeout))s, retrying with the same refresh token"
+          )
+        }
+      }
+      return try await sendRefresh(timeout: 120)
+    }
+
+    let user = try await sendRefreshWithRetries()
 
     guard let newExpiresAt = JWT(user.accessToken)?.exp else {
       throw Audiobookshelf.AudiobookshelfError.loginFailed("Failed to decode refreshed JWT token")
