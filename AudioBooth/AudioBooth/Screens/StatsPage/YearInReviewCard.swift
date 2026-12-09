@@ -171,7 +171,7 @@ struct YearInReviewCard: View {
 
   private func formatTime(_ seconds: Double) -> String {
     Duration.seconds(seconds).formatted(
-      .units(allowed: [.hours, .minutes], width: .abbreviated)
+      .units(allowed: [.days, .hours, .minutes], width: .narrow)
     )
   }
 }
