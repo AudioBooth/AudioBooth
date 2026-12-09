@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Chromecast support - Cast playback to Chromecast devices from the player, after turning on the Chromecast Button option in Player settings (thanks @damsonaldson)
 - Play audiobook from chapter shortcut - A new Shortcuts action on iPhone and Apple Watch starts a specific audiobook at the chapter you choose
 - Apple Watch play audiobook shortcut - Play a specific audiobook downloaded on your watch from Siri, the Shortcuts app, or the Action button
+- Read Along in Japanese and Chinese - Read Along and Page Match now work with books in languages written without spaces, like Japanese, Chinese, and Thai (thanks @poife)
 - Czech localization - AudioBooth is now available in Czech
 - Ebook mini player - On iOS 26, the ebook reader now shows a compact audio player while you read, with a new Mini Player toggle in the reader settings
 - Sleep timer notification - A new option in Sleep Timer and Alarm settings sends a notification when the sleep timer ends, which can trigger Shortcuts automations on iOS 27

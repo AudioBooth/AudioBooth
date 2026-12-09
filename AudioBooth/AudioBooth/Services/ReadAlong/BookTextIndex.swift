@@ -43,6 +43,9 @@ nonisolated extension BookTextIndex {
       unit: .sentence,
       language: publication.metadata.language
     )
+    let wordTokenizer = ReadAlongText.makeTokenizer(
+      language: publication.metadata.language?.code.bcp47
+    )
     let reporter = SpineProgressReporter(readingOrder: publication.readingOrder, report: progress)
 
     var sentences: [Sentence] = []
@@ -57,7 +60,7 @@ nonisolated extension BookTextIndex {
       for segment in textElement.segments {
         for range in segment.text.sentenceRanges(using: splitIntoSentences) {
           let text = String(segment.text[range])
-          let indexedWords = ReadAlongText.normalizedWordsWithRanges(in: text)
+          let indexedWords = ReadAlongText.normalizedWordsWithRanges(in: text, tokenizer: wordTokenizer)
           guard !indexedWords.isEmpty else { continue }
 
           entries.append(
