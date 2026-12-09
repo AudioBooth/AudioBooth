@@ -123,7 +123,11 @@ extension SmartContinueResolver {
     }
 
     let remaining = page.results[page.results.index(after: currentIndex)...]
-    guard let next = remaining.first(where: { MediaProgress.progress(for: $0.id) < 1.0 }) else {
+    guard
+      let next = remaining.first(where: {
+        preferences.includeFinishedInSeries || MediaProgress.progress(for: $0.id) < 1.0
+      })
+    else {
       return nil
     }
 
