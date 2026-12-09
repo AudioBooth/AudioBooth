@@ -95,14 +95,6 @@ final class HomePageModel: HomePage.Model {
     Audiobookshelf.shared.libraries.current = library
   }
 
-  override func onToggleAlternativeURL() {
-    guard let server = Audiobookshelf.shared.authentication.server else { return }
-    Audiobookshelf.shared.authentication.setUsingAlternativeURL(
-      server.id,
-      isUsing: !server.isUsingAlternativeURL
-    )
-  }
-
   override func onPreferencesChanged() {
     rebuildSections()
     if let current = dailyGoal?.current {

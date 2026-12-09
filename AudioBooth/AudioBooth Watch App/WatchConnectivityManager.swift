@@ -916,6 +916,7 @@ extension WatchConnectivityManager: WCSessionDelegate {
     }
     authentication.restoreConnection(connection)
     ImagePipeline.shared = .watch(customHeaders: connection.customHeaders)
+    Task { await authentication.server?.checkRoutes() }
   }
 
   private func handleMessage(_ message: [String: Any]) {

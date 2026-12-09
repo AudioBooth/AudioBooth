@@ -131,11 +131,11 @@ final class ServerViewModel: ServerView.Model {
       reauthModel = nil
     }
 
-    let alternativeURLModel: AlternativeURLView.Model
+    let routesModel: RoutesView.Model
     if let server {
-      alternativeURLModel = AlternativeURLViewModel(server: server)
+      routesModel = RoutesViewModel(server: server)
     } else {
-      alternativeURLModel = AlternativeURLView.Model()
+      routesModel = RoutesView.Model()
     }
 
     super.init(
@@ -143,7 +143,7 @@ final class ServerViewModel: ServerView.Model {
       customHeaders: CustomHeadersViewModel(initialHeaders: customHeaders),
       selectedLibrary: selectedLibrary,
       alias: alias,
-      alternativeURL: alternativeURLModel,
+      routes: routesModel,
       authenticationModel: authModel,
       reauthenticationModel: reauthModel,
       status: server?.status,
@@ -180,6 +180,8 @@ final class ServerViewModel: ServerView.Model {
   }
 
   override func onAppear() {
+    routes.onAppear()
+
     if let server {
       if server.status == .authenticationError {
         let reauthViewModel = AuthenticationViewModel(server: server)

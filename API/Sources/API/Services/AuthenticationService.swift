@@ -200,14 +200,14 @@ public final class AuthenticationService: ObservableObject {
     server = restoredServer
   }
 
-  public func verifyAlternativeURL(_ url: URL, for serverID: String) async throws {
+  public func verifyRoute(_ url: URL, for serverID: String) async throws {
     guard let server = servers[serverID] else {
       throw Audiobookshelf.AudiobookshelfError.networkError("Server not found")
     }
 
     let request = NetworkRequest<Authorize>(path: "/api/authorize", method: .post, body: nil)
 
-    let altService = NetworkService(baseURL: url, server: server) {
+    let routeService = NetworkService(baseURL: url) {
       let freshToken = try? await server.freshToken
       guard let credentials = freshToken else { return [:] }
       var headers = await server.customHeaders
@@ -215,27 +215,18 @@ public final class AuthenticationService: ObservableObject {
       return headers
     }
 
-    _ = try await altService.send(request)
+    _ = try await routeService.send(request)
   }
 
-  public func updateAlternativeURL(_ serverID: String, url: URL?) {
+  public func updateRoutes(_ serverID: String, routes: [URL]) {
     guard let server = servers[serverID] else { return }
-    server.alternativeURL = url
+    server.setRoutes(routes.insertingRoute(server.baseURL))
     connections[serverID] = Connection(server)
     refreshRedactedHosts()
   }
 
-  public func setUsingAlternativeURL(_ serverID: String, isUsing: Bool) {
-    guard let server = servers[serverID] else { return }
-    server.urlMode = isUsing ? .alternative : .primary
-    connections[serverID] = Connection(server)
-  }
-
   func refreshRedactedHosts() {
-    RedactedHosts.shared.update(
-      primaryHost: server?.baseURL.host,
-      alternativeHost: server?.alternativeURL?.host
-    )
+    RedactedHosts.shared.update(hosts: server?.routes.compactMap(\.host) ?? [])
   }
 
   public func updateAlias(_ serverID: String, alias: String?) {
@@ -302,8 +293,7 @@ public final class AuthenticationService: ObservableObject {
         token: token,
         customHeaders: customHeaders,
         alias: existingServer.alias,
-        alternativeURL: existingServer.alternativeURL,
-        isUsingAlternativeURL: existingServer.urlMode == .alternative
+        routes: existingServer.routes
       )
 
       var allConnections = connections

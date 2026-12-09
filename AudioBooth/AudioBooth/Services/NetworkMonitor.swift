@@ -12,6 +12,9 @@ final class NetworkMonitor {
   private(set) var isConnected = true
   private(set) var interfaceType: NWInterface.InterfaceType?
 
+  private var periodicRouteCheckTask: Task<Void, Never>?
+  private var backgroundRouteCheckTask: Task<Void, Never>?
+
   private init() {
     monitor.pathUpdateHandler = { [weak self] path in
       self?.isConnected = path.status == .satisfied
@@ -45,6 +48,8 @@ final class NetworkMonitor {
       if previousInterfaceType != newInterfaceType {
         NotificationCenter.default.post(name: NetworkMonitor.didChange, object: nil)
       }
+
+      self?.onPathChanged()
     }
     monitor.start(queue: .main)
   }
@@ -52,14 +57,46 @@ final class NetworkMonitor {
   private func onNetworkInterfaceChanged() {
     guard let server = Audiobookshelf.shared.authentication.server else { return }
 
-    if server.urlMode == .fallback {
-      server.urlMode = .primary
-    }
-
     if server.status == .connectionError {
       Task {
         _ = try? await Audiobookshelf.shared.libraries.fetch(serverID: server.id)
       }
     }
+  }
+
+  private func onPathChanged() {
+    if periodicRouteCheckTask != nil {
+      stopPeriodicRouteChecks()
+      startPeriodicRouteChecks()
+    } else {
+      backgroundRouteCheckTask?.cancel()
+      backgroundRouteCheckTask = Task {
+        try? await Task.sleep(for: .seconds(1))
+        guard !Task.isCancelled else { return }
+        await Audiobookshelf.shared.authentication.server?.checkRoutes()
+      }
+    }
+  }
+
+  func startPeriodicRouteChecks() {
+    guard periodicRouteCheckTask == nil else { return }
+    periodicRouteCheckTask = Task {
+      var delay: Duration = .seconds(60)
+      try? await Task.sleep(for: .seconds(1))
+      guard !Task.isCancelled else { return }
+      await Audiobookshelf.shared.authentication.server?.checkRoutes()
+      while !Task.isCancelled {
+        try? await Task.sleep(for: delay)
+        guard !Task.isCancelled, let server = Audiobookshelf.shared.authentication.server else { continue }
+        let previousRoute = server.activeURL
+        await server.checkRoutes()
+        delay = server.activeURL != previousRoute ? .seconds(60) : min(delay * 2, .seconds(1800))
+      }
+    }
+  }
+
+  func stopPeriodicRouteChecks() {
+    periodicRouteCheckTask?.cancel()
+    periodicRouteCheckTask = nil
   }
 }

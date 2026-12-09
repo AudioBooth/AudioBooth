@@ -43,29 +43,31 @@ struct ServerView: View {
             }
         }
 
-        if !model.isTypingScheme {
-          Picker("Protocol", selection: $model.serverScheme) {
-            Text(verbatim: "https://").tag(ServerView.Model.ServerScheme.https)
-            Text(verbatim: "http://").tag(ServerView.Model.ServerScheme.http)
+        if model.authenticationModel == nil {
+          routesRow
+        } else {
+          if !model.isTypingScheme {
+            Picker("Protocol", selection: $model.serverScheme) {
+              Text(verbatim: "https://").tag(ServerView.Model.ServerScheme.https)
+              Text(verbatim: "http://").tag(ServerView.Model.ServerScheme.http)
+            }
+            .pickerStyle(.segmented)
           }
-          .pickerStyle(.segmented)
-          .disabled(model.authenticationModel == nil)
-        }
 
-        TextField("Server URL", text: $model.serverURL)
-          .autocorrectionDisabled()
-          .textInputAutocapitalization(.never)
-          .disabled(model.authenticationModel == nil)
-          .focused($focusedField, equals: .serverURL)
-          .submitLabel(.next)
-          .onSubmit {
-            model.onServerURLSubmit()
-          }
-          .onChange(of: focusedField) { oldValue, newValue in
-            if oldValue == .serverURL && newValue != .serverURL {
+          TextField("Server URL", text: $model.serverURL)
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+            .focused($focusedField, equals: .serverURL)
+            .submitLabel(.next)
+            .onSubmit {
               model.onServerURLSubmit()
             }
-          }
+            .onChange(of: focusedField) { oldValue, newValue in
+              if oldValue == .serverURL && newValue != .serverURL {
+                model.onServerURLSubmit()
+              }
+            }
+        }
         customHeadersSection
 
         if let serverVersion = model.serverVersion {
@@ -142,6 +144,27 @@ struct ServerView: View {
       }
     }
     .listRowBackground(theme.colors.background.card)
+  }
+
+  var routesRow: some View {
+    NavigationLink(
+      destination: { RoutesView(model: model.routes) },
+      label: {
+        HStack {
+          Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+
+          VStack(alignment: .leading, spacing: 2) {
+            Text("Routes")
+
+            if let activeURL = model.routes.activeURL {
+              Text(verbatim: activeURL.absoluteString)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+          }
+        }
+      }
+    )
   }
 
   @ViewBuilder
@@ -248,16 +271,8 @@ struct ServerView: View {
     }
     .listRowBackground(theme.colors.background.card)
 
-    Section("Advanced") {
-      NavigationLink(
-        destination: { AlternativeURLView(model: model.alternativeURL) },
-        label: {
-          Label("Alternative URL", systemImage: "link.badge.plus")
-            .foregroundStyle(.primary)
-        }
-      )
-
-      if model.canExportConnection, let connectionSharingModel = model.connectionSharingModel {
+    if model.canExportConnection, let connectionSharingModel = model.connectionSharingModel {
+      Section("Advanced") {
         NavigationLink(destination: { ConnectionSharingPage(model: connectionSharingModel) }) {
           HStack {
             Image(systemName: "square.and.arrow.up")
@@ -265,8 +280,8 @@ struct ServerView: View {
           }
         }
       }
+      .listRowBackground(theme.colors.background.card)
     }
-    .listRowBackground(theme.colors.background.card)
   }
 }
 
@@ -308,7 +323,7 @@ extension ServerView {
     var libraries: [Library]
     var selectedLibrary: Library?
     var alias: String
-    var alternativeURL: AlternativeURLView.Model
+    var routes: RoutesView.Model
     var authenticationModel: AuthenticationView.Model?
     var reauthenticationModel: AuthenticationView.Model?
     var status: Server.Status?
@@ -346,7 +361,7 @@ extension ServerView {
       libraries: [Library] = [],
       selectedLibrary: Library? = nil,
       alias: String = "",
-      alternativeURL: AlternativeURLView.Model = .mock,
+      routes: RoutesView.Model = .mock,
       authenticationModel: AuthenticationView.Model? = nil,
       reauthenticationModel: AuthenticationView.Model? = nil,
       status: Server.Status? = nil,
@@ -369,7 +384,7 @@ extension ServerView {
       self.libraries = libraries
       self.selectedLibrary = selectedLibrary
       self.alias = alias
-      self.alternativeURL = alternativeURL
+      self.routes = routes
       self.authenticationModel = authenticationModel
       self.reauthenticationModel = reauthenticationModel
       self.status = status

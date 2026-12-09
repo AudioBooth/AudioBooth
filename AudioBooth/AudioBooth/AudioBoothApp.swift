@@ -39,9 +39,11 @@ struct AudioBoothApp: App {
     .onChange(of: scenePhase) { _, phase in
       switch phase {
       case .background:
+        NetworkMonitor.shared.stopPeriodicRouteChecks()
         WidgetCenter.shared.reloadAllTimelines()
         AudiobookIndexer.populate()
       case .active:
+        NetworkMonitor.shared.startPeriodicRouteChecks()
         guard Audiobookshelf.shared.authentication.isAuthenticated else { return }
         SessionManager.shared.syncUnsyncedSessions()
         PodcastAutoQueueManager.shared.refresh()

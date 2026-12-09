@@ -178,38 +178,31 @@ final class NetworkService: @unchecked Sendable {
   ]
 
   func send<T: Decodable>(_ request: NetworkRequest<T>) async throws -> NetworkResponse<T> {
-    let initialMode = await server?.urlMode
+    let initialRoute = await server?.activeURL
 
     do {
       return try await performRequest(request)
     } catch {
-      guard let urlError = error as? URLError,
-        Self.fallbackURLErrorCodes.contains(urlError.code),
-        let server,
-        await server.alternativeURL != nil
-      else {
+      let isRecoverable =
+        if let urlError = error as? URLError {
+          Self.fallbackURLErrorCodes.contains(urlError.code)
+        } else if case NetworkError.localNetworkPermission = error {
+          true
+        } else {
+          false
+        }
+
+      guard isRecoverable, baseURL == nil, let server, let initialRoute else {
         throw error
       }
 
-      let previousMode = await server.urlMode
-
-      guard previousMode == initialMode else {
-        return try await performRequest(request)
+      if await server.activeURL == initialRoute {
+        await server.checkRoutes()
+        guard await server.activeURL != initialRoute else { throw error }
+        AppLogger.network.info("Request failed with network error, retrying with another route")
       }
 
-      let nextMode: Server.URLMode = previousMode == .primary ? .fallback : .primary
-      await MainActor.run { server.urlMode = nextMode }
-
-      AppLogger.network.info(
-        "Request failed with network error, retrying with \(nextMode == .fallback ? "alternative" : "primary") URL"
-      )
-
-      do {
-        return try await performRequest(request)
-      } catch {
-        await MainActor.run { server.urlMode = previousMode }
-        throw error
-      }
+      return try await performRequest(request)
     }
   }
 
@@ -350,6 +343,8 @@ final class NetworkService: @unchecked Sendable {
 
     if let timeout = request.timeout {
       urlRequest.timeoutInterval = timeout
+    } else if self.baseURL == nil, let serverURL, serverURL.routeKind <= .lan {
+      urlRequest.timeoutInterval = 10
     }
 
     if let body = request.body {
@@ -372,28 +367,20 @@ final class RedactedHosts: @unchecked Sendable {
   static let shared = RedactedHosts()
 
   private let lock = NSLock()
-  private var primaryHost: String?
-  private var alternativeHost: String?
+  private var hosts: [String] = []
 
-  func update(primaryHost: String?, alternativeHost: String?) {
+  func update(hosts: [String]) {
     lock.lock()
     defer { lock.unlock() }
-    self.primaryHost = primaryHost
-    self.alternativeHost = alternativeHost
+    self.hosts = hosts
   }
 
   func replacement(for host: String?) -> String {
     lock.lock()
     defer { lock.unlock() }
 
-    guard let host else { return "abs.invalid" }
-
-    if host == alternativeHost {
-      return "abs.alternative"
-    } else if host == primaryHost {
-      return "abs.primary"
-    }
-    return "abs.invalid"
+    guard let host, let index = hosts.firstIndex(of: host) else { return "abs.invalid" }
+    return "abs.route\(index + 1)"
   }
 }
 

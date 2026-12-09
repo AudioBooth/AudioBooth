@@ -422,24 +422,6 @@ extension HomePage {
             }
           }
 
-          if let server = authentication.server, server.alternativeURL != nil {
-            ControlGroup("Server URL") {
-              Button("Primary", systemImage: server.isUsingAlternativeURL ? "circle" : "checkmark.circle.fill") {
-                if server.isUsingAlternativeURL {
-                  model.onToggleAlternativeURL()
-                }
-              }
-              .tint(server.isUsingAlternativeURL ? nil : .accentColor)
-
-              Button("Alternative", systemImage: server.isUsingAlternativeURL ? "checkmark.circle.fill" : "circle") {
-                if !server.isUsingAlternativeURL {
-                  model.onToggleAlternativeURL()
-                }
-              }
-              .tint(server.isUsingAlternativeURL ? .accentColor : nil)
-            }
-          }
-
           if !model.availableLibraries.isEmpty {
             Divider()
           }
@@ -530,7 +512,6 @@ extension HomePage {
     func onReset(_ shouldRefresh: Bool) {}
     func onPreferencesChanged() {}
     func onLibrarySelected(_ id: String) {}
-    func onToggleAlternativeURL() {}
 
     init(
       isLoading: Bool = false,

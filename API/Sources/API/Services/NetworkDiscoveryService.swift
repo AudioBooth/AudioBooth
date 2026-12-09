@@ -7,7 +7,8 @@ public final class NetworkDiscoveryService: @unchecked Sendable {
 
   public func fetchServerStatus(
     serverURL: URL,
-    headers: [String: String]
+    headers: [String: String],
+    timeout: TimeInterval = 3.0
   ) async throws -> ServerStatus {
     let client = NetworkService(baseURL: serverURL)
 
@@ -15,7 +16,7 @@ public final class NetworkDiscoveryService: @unchecked Sendable {
       path: "/status",
       method: .get,
       headers: headers,
-      timeout: self.timeout
+      timeout: timeout
     )
 
     let response = try await client.send(request)

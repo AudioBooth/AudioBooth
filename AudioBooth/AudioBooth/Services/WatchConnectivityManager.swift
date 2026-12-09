@@ -418,8 +418,7 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
       serverURL: server.baseURL,
       token: token,
       customHeaders: server.customHeaders,
-      alternativeURL: server.alternativeURL,
-      isUsingAlternativeURL: server.isUsingAlternativeURL
+      routes: server.routes
     )
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys

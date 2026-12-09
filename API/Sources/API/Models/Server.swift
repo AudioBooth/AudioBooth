@@ -9,22 +9,10 @@ public final class Server {
   public internal(set) var token: Credentials
   public internal(set) var customHeaders: [String: String]
   public internal(set) var alias: String?
-  public internal(set) var alternativeURL: URL?
-  public var urlMode: URLMode
+  public internal(set) var routes: [URL]
+  public private(set) var activeURL: URL
 
-  public enum URLMode: Sendable {
-    case primary
-    case alternative
-    case fallback
-  }
-
-  public var isUsingAlternativeURL: Bool {
-    urlMode == .alternative || urlMode == .fallback
-  }
-
-  public var activeURL: URL {
-    isUsingAlternativeURL ? alternativeURL ?? baseURL : baseURL
-  }
+  @ObservationIgnored private var routeCheck: Task<Void, Never>?
 
   public enum Status: Sendable {
     case connected
@@ -73,6 +61,7 @@ public final class Server {
   @ObservationIgnored @Stored("ereaderDevices") public var ereaderDevices: [EreaderDevice] = []
   @ObservationIgnored @Stored("sortingIgnorePrefix") public var sortingIgnorePrefix: Bool = false
   @ObservationIgnored @Stored("serverVersion") public var serverVersion: String? = nil
+  @ObservationIgnored @Stored("activeRoute") private var storedActiveRoute: URL? = nil
 
   public func clearStorage() {
     storage.removePersistentDomain(forName: "connection.\(id)")
@@ -95,9 +84,55 @@ public final class Server {
     self.token = connection.token
     self.customHeaders = connection.customHeaders
     self.alias = connection.alias
-    self.alternativeURL = connection.alternativeURL
-    self.urlMode = connection.isUsingAlternativeURL ? .alternative : .primary
+    self.routes = connection.routes
+    self.activeURL = connection.routes.first ?? connection.serverURL
     self.storage = UserDefaults(suiteName: "connection.\(connection.id)") ?? .standard
+    if let storedActiveRoute, routes.contains(storedActiveRoute) {
+      activeURL = storedActiveRoute
+    }
+  }
+}
+
+extension Server {
+  func setRoutes(_ newRoutes: [URL]) {
+    routes = newRoutes
+    if !routes.contains(activeURL), let first = routes.first {
+      activate(first)
+    }
+  }
+
+  private func activate(_ route: URL) {
+    guard route != activeURL else { return }
+    activeURL = route
+    storedActiveRoute = route
+  }
+
+  public func checkRoutes() async {
+    guard routes.count > 1 else { return }
+
+    if let routeCheck {
+      await routeCheck.value
+      return
+    }
+
+    let task = Task { [routes, customHeaders] in
+      let current = activeURL
+      for route in routes {
+        let status = try? await NetworkDiscoveryService().fetchServerStatus(
+          serverURL: route,
+          headers: customHeaders,
+          timeout: route.routeProbeTimeout
+        )
+        guard status != nil else { continue }
+        if activeURL == current {
+          activate(route)
+        }
+        return
+      }
+    }
+    routeCheck = task
+    await task.value
+    routeCheck = nil
   }
 }
 

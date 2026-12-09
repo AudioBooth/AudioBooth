@@ -6,8 +6,7 @@ public struct Connection: Codable, Sendable {
   public let token: Credentials
   public let customHeaders: [String: String]
   public let alias: String?
-  public let alternativeURL: URL?
-  public let isUsingAlternativeURL: Bool
+  public let routes: [URL]
 
   public init(
     id: String? = nil,
@@ -15,16 +14,14 @@ public struct Connection: Codable, Sendable {
     token: Credentials,
     customHeaders: [String: String] = [:],
     alias: String? = nil,
-    alternativeURL: URL? = nil,
-    isUsingAlternativeURL: Bool = false
+    routes: [URL] = []
   ) {
     self.id = id ?? UUID().uuidString
     self.serverURL = serverURL
     self.token = token
     self.customHeaders = customHeaders
     self.alias = alias
-    self.alternativeURL = alternativeURL
-    self.isUsingAlternativeURL = isUsingAlternativeURL
+    self.routes = routes.insertingRoute(serverURL)
   }
 
   @MainActor
@@ -35,15 +32,19 @@ public struct Connection: Codable, Sendable {
       token: server.token,
       customHeaders: server.customHeaders,
       alias: server.alias,
-      alternativeURL: server.alternativeURL,
-      isUsingAlternativeURL: server.urlMode == .alternative
+      routes: server.routes
     )
+  }
+
+  private enum LegacyCodingKeys: String, CodingKey {
+    case alternativeURL
   }
 
   public init(from decoder: Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     id = try container.decode(String.self, forKey: .id)
-    serverURL = try container.decode(URL.self, forKey: .serverURL)
+    let serverURL = try container.decode(URL.self, forKey: .serverURL)
+    self.serverURL = serverURL
     if let legacy = try? container.decode(String.self, forKey: .token) {
       token = .legacy(token: legacy)
     } else {
@@ -51,8 +52,14 @@ public struct Connection: Codable, Sendable {
     }
     customHeaders = try container.decode([String: String].self, forKey: .customHeaders)
     alias = try container.decodeIfPresent(String.self, forKey: .alias)
-    alternativeURL = try container.decodeIfPresent(URL.self, forKey: .alternativeURL)
-    isUsingAlternativeURL = try container.decodeIfPresent(Bool.self, forKey: .isUsingAlternativeURL) ?? false
+
+    if let routes = try? container.decodeIfPresent([URL].self, forKey: .routes) {
+      self.routes = routes.insertingRoute(serverURL)
+    } else {
+      let alternativeURL = try? decoder.container(keyedBy: LegacyCodingKeys.self)
+        .decodeIfPresent(URL.self, forKey: .alternativeURL)
+      routes = alternativeURL.map { [serverURL].insertingRoute($0) } ?? [serverURL]
+    }
   }
 }
 
