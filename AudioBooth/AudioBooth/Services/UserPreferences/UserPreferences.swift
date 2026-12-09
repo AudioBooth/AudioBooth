@@ -235,6 +235,9 @@ final class UserPreferences: ObservableObject {
   @AppStorage("continueNextInSeries")
   var continueNextInSeries: Bool = true
 
+  @AppStorage("includeFinishedInSeries")
+  var includeFinishedInSeries: Bool = false
+
   @AppStorage("continueNextDownloadedBook")
   var continueNextDownloadedBook: Bool = true
 
