@@ -481,6 +481,7 @@ extension BookPlayer {
     var isQueuePresented: Bool = false
     var isLocked: Bool = false
     var supportsPageMatch: Bool = false
+    var hasEbook: Bool = false
     var pageMatch: PageMatchSheet.Model?
     var positionSyncMessage: LocalizedStringResource?
     var positionSync: PositionSyncSheet.Model?
@@ -500,6 +501,7 @@ extension BookPlayer {
     func onBookmarksTapped() {}
     func onHistoryTapped() {}
     func onPageMatchTapped() {}
+    func onReadTapped() {}
     func onPositionSyncTapped() {}
     func onPositionSyncOfferAccepted() {}
     func onPositionSyncDismissed(_ scope: PositionSyncOffer.Dismissal) {}

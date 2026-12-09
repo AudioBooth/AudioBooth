@@ -18,8 +18,13 @@ final class BookPlayerModel: BookPlayer.Model {
   private var player: AudioPlayer?
 
   private var cancellables = Set<AnyCancellable>()
-  private var item: (any PlayableItem)?
+  private var item: (any PlayableItem)? {
+    didSet { updateHasEbook() }
+  }
   private var itemObservation: Task<Void, Never>?
+  private var hasServerEbook = false {
+    didSet { updateHasEbook() }
+  }
   private var mediaProgress: MediaProgress
   private var episodeID: String?
   private var lastSyncedTime: Double = 0
@@ -60,6 +65,7 @@ final class BookPlayerModel: BookPlayer.Model {
       widgetCoverURL: book.coverURL(raw: false),
       duration: book.duration > 0 ? book.duration : (try? LocalBook.fetch(bookID: book.id))?.duration ?? 0
     )
+    hasServerEbook = book.mediaType.contains(.ebook)
   }
 
   convenience init(_ item: LocalBook) {
@@ -73,6 +79,9 @@ final class BookPlayerModel: BookPlayer.Model {
       widgetCoverURL: item.coverURL(raw: false),
       duration: item.duration
     )
+    if item.ebookFile == nil {
+      loadServerEbook()
+    }
   }
 
   convenience init(_ episode: LocalEpisode) {
@@ -167,6 +176,7 @@ final class BookPlayerModel: BookPlayer.Model {
       playbackProgress: PlaybackProgressViewModel(itemID: id, mediaProgress: mediaProgress, title: title)
     )
 
+    updateHasEbook()
     setupDownloadStateBinding()
     if isBook {
       setupPageMatch()
@@ -317,6 +327,36 @@ final class BookPlayerModel: BookPlayer.Model {
       self?.pageMatch = nil
     }
     pageMatch = model
+  }
+
+  private func updateHasEbook() {
+    let value = hasServerEbook || (item as? LocalBook)?.ebookFile != nil
+    if hasEbook != value {
+      hasEbook = value
+    }
+  }
+
+  private func loadServerEbook() {
+    Task {
+      guard let book = try? await Audiobookshelf.shared.books.fetch(id: id) else { return }
+      hasServerEbook = book.mediaType.contains(.ebook)
+    }
+  }
+
+  override func onReadTapped() {
+    if let localBook = item as? LocalBook, localBook.ebookLocalPath != nil {
+      playerManager.openLocalBookAsEbook(localBook)
+      return
+    }
+
+    Task {
+      do {
+        let book = try await Audiobookshelf.shared.books.fetch(id: id)
+        playerManager.openRemoteBookAsEbook(book)
+      } catch {
+        Toast(error: String(localized: "Ebook not available")).show()
+      }
+    }
   }
 
   private func setupPageMatch() {

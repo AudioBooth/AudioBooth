@@ -21,6 +21,7 @@ struct MiniBookPlayer: View, Equatable {
       && lhs.player.isLoading == rhs.player.isLoading
       && lhs.player.speed.value == rhs.player.speed.value
       && lhs.player.timer.current == rhs.player.timer.current
+      && lhs.player.hasEbook == rhs.player.hasEbook
   }
 
   var body: some View {
@@ -33,6 +34,12 @@ struct MiniBookPlayer: View, Equatable {
         playerManager.showFullPlayer()
       }
       .contextMenu {
+        if player.hasEbook {
+          Button(action: player.onReadTapped) {
+            Label("Open Ebook", systemImage: "book")
+          }
+        }
+
         Button {
           playerManager.clearCurrent()
         } label: {
@@ -56,6 +63,10 @@ struct MiniBookPlayer: View, Equatable {
         HStack {
           cover
           info
+        }
+
+        if player.hasEbook {
+          readButton(iconSize: 18, frameSize: 36)
         }
 
         queueButton(iconSize: 18, frameSize: 36)
@@ -158,6 +169,21 @@ struct MiniBookPlayer: View, Equatable {
     .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
   }
 
+  private var showsQueueButton: Bool {
+    !player.hasEbook || !playerManager.queue.isEmpty
+  }
+
+  private func readButton(iconSize: CGFloat, frameSize: CGFloat? = nil) -> some View {
+    Button(action: player.onReadTapped) {
+      Image(systemName: "book")
+        .font(.system(size: iconSize))
+        .foregroundColor(.primary)
+        .frame(width: frameSize, height: frameSize)
+    }
+    .buttonStyle(.borderless)
+    .accessibilityLabel("Open Ebook")
+  }
+
   private func queueButton(iconSize: CGFloat, frameSize: CGFloat? = nil) -> some View {
     Button {
       player.isQueuePresented = true
@@ -185,14 +211,20 @@ struct MiniBookPlayer: View, Equatable {
       HStack(spacing: 8) {
         playButton(iconSize: 10)
 
-        queueButton(iconSize: 12)
+        if player.hasEbook {
+          readButton(iconSize: 12)
+        }
+
+        if showsQueueButton {
+          queueButton(iconSize: 12)
+        }
       }
     }
   }
 }
 
 struct LegacyMiniBookPlayer: View {
-  private var playerManager: PlayerManager { .shared }
+  @ObservedObject private var playerManager = PlayerManager.shared
 
   var player: BookPlayer.Model
   var namespace: Namespace.ID
@@ -260,14 +292,26 @@ struct LegacyMiniBookPlayer: View {
         .disabled(player.isLoading)
         .buttonStyle(.borderless)
 
-        Button {
-          player.isQueuePresented = true
-        } label: {
-          Image(systemName: "list.bullet")
-            .font(.system(size: 16))
-            .foregroundColor(.secondary)
+        if player.hasEbook {
+          Button(action: player.onReadTapped) {
+            Image(systemName: "book")
+              .font(.system(size: 16))
+              .foregroundColor(.primary)
+          }
+          .buttonStyle(.borderless)
+          .accessibilityLabel("Open Ebook")
         }
-        .buttonStyle(.borderless)
+
+        if !player.hasEbook || !playerManager.queue.isEmpty {
+          Button {
+            player.isQueuePresented = true
+          } label: {
+            Image(systemName: "list.bullet")
+              .font(.system(size: 16))
+              .foregroundColor(.secondary)
+          }
+          .buttonStyle(.borderless)
+        }
       }
     }
   }
