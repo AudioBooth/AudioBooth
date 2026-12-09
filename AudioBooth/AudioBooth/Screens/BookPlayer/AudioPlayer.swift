@@ -486,7 +486,7 @@ private extension AudioPlayer {
     removeTimeObserver()
     let interval = CMTime(seconds: 0.5, preferredTimescale: 1000)
     timeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] _ in
-      guard let self, self.player.currentSeconds > 0 else { return }
+      guard let self, self.player.currentSeconds > 0, self.pendingSeekTarget == nil else { return }
       self.resetDecodeRetryIfStable()
       self.events.send(.timeUpdate(self.time))
     }
