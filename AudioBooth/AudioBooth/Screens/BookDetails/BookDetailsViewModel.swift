@@ -565,6 +565,8 @@ final class BookDetailsViewModel: BookDetailsView.Model {
   override func onPlayTapped() {
     if mediaProgress?.isFinished == true {
       mediaProgress?.currentTime = 0
+      mediaProgress?.isFinished = false
+      mediaProgress?.lastUpdate = Date()
     }
 
     if let book {
