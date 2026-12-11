@@ -53,7 +53,7 @@ final class AudioPlayer {
   var time: TimeInterval {
     if isCasting { return cast.time ?? mediaProgress.currentTime }
     let seconds = player.currentSeconds
-    guard player.currentItem != nil, seconds >= 0 else { return mediaProgress.currentTime }
+    guard player.currentItem != nil, seconds > 0 else { return mediaProgress.currentTime }
     guard !tracks.isEmpty else { return seconds }
     let track = tracks[currentTrackIndex]
     return track.startOffset + min(seconds, track.duration)
@@ -330,12 +330,12 @@ private extension AudioPlayer {
 
 private extension AudioPlayer {
   static let maxDecodeRetries = 10
-  static let decodeRetryRewind: TimeInterval = 1
+  static let decodeRetryMinimumSkip: TimeInterval = 0.5
   static let decodeRetryStableDuration: TimeInterval = 3
 
   /// Works around Apple's xHE-AAC (USAC) decoder bug FB22340742, where AVPlayer reports
   /// "Cannot Decode" at certain positions and stays broken until the queue is rebuilt.
-  /// Rebuilding the queue a second earlier usually gets past the bad spot.
+  /// Each retry rebuilds the queue further past the failure, since a bad frame fails every time it is played.
   /// Returns true when the failure was taken over and playback was restarted.
   func recoverFromDecodeFailure(_ error: Error?) -> Bool {
     guard let error = error as? NSError,
@@ -351,9 +351,8 @@ private extension AudioPlayer {
     }
 
     let position = player.currentSeconds > 0 ? time : mediaProgress.currentTime
-    let retryTime = max(0, position - Self.decodeRetryRewind)
-
     decodeRetryCount += 1
+    let retryTime = position + max(Self.decodeRetryMinimumSkip, TimeInterval(decodeRetryCount - 1))
     decodeRetryTime = retryTime
 
     AppLogger.player.warning(

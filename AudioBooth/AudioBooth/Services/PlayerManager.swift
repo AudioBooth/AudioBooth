@@ -465,6 +465,7 @@ extension PlayerManager {
         interval = userPreferences.skipBackwardInterval
       }
 
+      AppLogger.player.debug("Remote command: skipBackward \(interval)s")
       current.onSkipBackwardTapped(seconds: interval)
 
       return .success
@@ -487,6 +488,7 @@ extension PlayerManager {
     commandCenter.previousTrackCommand.addTarget { [weak self] _ in
       guard let self, let current else { return .commandFailed }
 
+      AppLogger.player.debug("Remote command: previousTrack")
       if userPreferences.lockScreenNextPreviousUsesChapters, let chapters = current.chapters, !chapters.chapters.isEmpty
       {
         chapters.onPreviousChapterTapped()
@@ -506,6 +508,7 @@ extension PlayerManager {
         return .commandFailed
       }
 
+      AppLogger.player.debug("Remote command: changePlaybackPosition \(positionEvent.positionTime)s")
       if userPreferences.showFullBookDuration {
         current.seekToTime(positionEvent.positionTime)
       } else {
@@ -545,6 +548,7 @@ extension PlayerManager {
     commandCenter.seekBackwardCommand.addTarget { [weak self] _ in
       guard let self, let current else { return .commandFailed }
 
+      AppLogger.player.debug("Remote command: seekBackward")
       current.onSkipBackwardTapped(seconds: userPreferences.skipBackwardInterval)
 
       return .success
