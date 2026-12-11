@@ -31,7 +31,6 @@ struct BookPlayerTranscriptLayout: View {
     }
     .frame(maxWidth: 800)
     .animation(.easeInOut(duration: 0.3), value: transcript.isCollapsed)
-    .onAppear(perform: transcript.onAppear)
   }
 
   private var compactHeader: some View {

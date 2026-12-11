@@ -31,6 +31,11 @@ struct TranscriptView: View {
         .contentMargins(.bottom, bottomInset + 200, for: .scrollContent)
       )
       .mask { fadeMask }
+      .overlay(alignment: .bottomLeading) {
+        if !model.isFollowing {
+          followButton
+        }
+      }
       .onChange(of: model.currentIndex) { oldValue, newValue in
         guard let oldValue, let newValue else { return scrollToCurrent(using: proxy, animated: false) }
         scrollToCurrent(using: proxy, animated: abs(newValue - oldValue) <= 8)
@@ -39,9 +44,28 @@ struct TranscriptView: View {
         scrollToCurrent(using: proxy, animated: true)
       }
       .onAppear {
+        model.onAppear()
         scrollToCurrent(using: proxy, animated: false)
       }
     }
+  }
+
+  private var followButton: some View {
+    Button(action: {
+      Haptics.impact(.soft)
+      model.onFollowTapped()
+    }) {
+      Label("Follow Along", systemImage: "text.line.first.and.arrowtriangle.forward")
+        .font(.subheadline.bold())
+        .foregroundStyle(.white)
+        .lineLimit(1)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(Color.black.opacity(0.7), in: .capsule)
+    }
+    .buttonStyle(.plain)
+    .padding(.trailing, 44)
+    .padding(.bottom, (model.isCollapsed ? 0 : bottomInset) + 12)
   }
 
   private var fadeMask: some View {
@@ -64,13 +88,8 @@ struct TranscriptView: View {
           isDragging = newPhase == .interacting
         }
         .onScrollGeometryChange(for: CGFloat.self, of: \.contentOffset.y) { oldOffset, newOffset in
-          guard oldOffset != newOffset else { return }
-
-          if isDragging {
-            model.onUserScrolled(up: newOffset < oldOffset)
-          } else {
-            model.onScrollMoved()
-          }
+          guard isDragging else { return }
+          model.onUserScrolled(up: newOffset < oldOffset)
         }
     } else {
       content.simultaneousGesture(
@@ -79,7 +98,6 @@ struct TranscriptView: View {
             guard value.velocity.height != 0 else { return }
             model.onUserScrolled(up: value.velocity.height > 0)
           }
-          .onEnded { _ in model.onScrollMoved() }
       )
     }
   }
@@ -157,7 +175,7 @@ extension TranscriptView {
     func onToggleTapped() {}
     func onCueTapped(_ cue: TranscriptCue) {}
     func onUserScrolled(up: Bool) {}
-    func onScrollMoved() {}
+    func onFollowTapped() {}
     func onBackgroundTapped() {}
   }
 

@@ -3,7 +3,6 @@ import Models
 import SwiftUI
 
 final class TranscriptViewModel: TranscriptView.Model {
-  private static let resumeDelay: TimeInterval = 3
   private static let clockTolerance: TimeInterval = 0.25
   private static let seekTolerance: TimeInterval = 0.05
 
@@ -12,8 +11,6 @@ final class TranscriptViewModel: TranscriptView.Model {
   private let onSeek: (TimeInterval) -> Void
 
   private var cancellables = Set<AnyCancellable>()
-  private var lastScrolledAt = Date.distantPast
-  private var resumeTask: Task<Void, Never>?
 
   init(
     cues: [TranscriptCue],
@@ -38,6 +35,7 @@ final class TranscriptViewModel: TranscriptView.Model {
 
   override func onAppear() {
     isCollapsed = false
+    resumeFollowing()
   }
 
   override func onToggleTapped() {
@@ -57,8 +55,6 @@ final class TranscriptViewModel: TranscriptView.Model {
   }
 
   override func onUserScrolled(up: Bool) {
-    lastScrolledAt = Date()
-
     if isFollowing {
       isFollowing = false
     }
@@ -66,30 +62,14 @@ final class TranscriptViewModel: TranscriptView.Model {
     if isCollapsed == up {
       isCollapsed = !up
     }
-
-    guard resumeTask == nil else { return }
-
-    resumeTask = Task { [weak self] in
-      while let remaining = self?.remainingDelay, remaining > 0 {
-        try? await Task.sleep(for: .seconds(remaining))
-        guard !Task.isCancelled else { return }
-      }
-      self?.resumeFollowing()
-    }
   }
 
-  override func onScrollMoved() {
-    guard resumeTask != nil else { return }
-    lastScrolledAt = Date()
-  }
-
-  private var remainingDelay: TimeInterval {
-    Self.resumeDelay - Date().timeIntervalSince(lastScrolledAt)
+  override func onFollowTapped() {
+    isCollapsed = false
+    resumeFollowing()
   }
 
   private func resumeFollowing() {
-    resumeTask?.cancel()
-    resumeTask = nil
     updatePlayback()
 
     if !isFollowing {

@@ -311,6 +311,11 @@ final class BookPlayerModel: BookPlayer.Model {
     bookmarks?.isPresented = true
   }
 
+  override func onLockTapped() {
+    super.onLockTapped()
+    transcript?.onFollowTapped()
+  }
+
   func getCurrentTime() -> Int? {
     guard let player else { return nil }
     return Int(ceil(player.time))
