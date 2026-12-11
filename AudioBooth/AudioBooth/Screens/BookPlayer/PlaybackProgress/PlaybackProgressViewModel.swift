@@ -83,93 +83,69 @@ final class PlaybackProgressViewModel: PlaybackProgressView.Model {
   }
 
   private func updateChapterSupplement() {
-    guard let chapters, chapters.current != nil else {
+    guard let chapters, let currentChapter = chapters.current else {
       chapter = nil
       return
     }
 
-    let currentTime = mediaProgress.currentTime
-    var elapsed = chapters.currentElapsedTime(currentTime: currentTime)
-    var remaining = chapters.currentRemainingTime(currentTime: currentTime)
-    let progress = chapters.currentProgress(currentTime: currentTime)
-
-    if let speed, preferences.chapterProgressionAdjustsWithSpeed, speed.value != 1.0 {
-      let adjustedTotal = (elapsed + remaining) / speed.value
-      elapsed = (elapsed / speed.value).rounded()
-      remaining = adjustedTotal - elapsed
-    }
+    let time = clock(
+      start: currentChapter.start,
+      end: currentChapter.end,
+      adjustsWithSpeed: preferences.chapterProgressionAdjustsWithSpeed
+    )
 
     chapter = PlaybackProgressView.Model.Chapter(
-      progress: progress,
-      elapsed: elapsed,
-      remaining: remaining
+      progress: chapters.currentProgress(currentTime: mediaProgress.currentTime),
+      elapsed: time.elapsed,
+      remaining: time.remaining
     )
   }
 
   private func updateBookProgress() {
-    let currentTime = mediaProgress.currentTime
-    let totalDuration = total
-    let overallProgress = totalDuration > 0 ? currentTime / totalDuration : 0
+    let overallProgress = total > 0 ? mediaProgress.currentTime / total : 0
+    let book = clock(start: 0, end: total, adjustsWithSpeed: preferences.timeRemainingAdjustsWithSpeed)
 
-    var current: TimeInterval = currentTime
-    var remaining: TimeInterval = totalDuration - currentTime
-    let progress: CGFloat = CGFloat(overallProgress)
-
-    if let speed, preferences.timeRemainingAdjustsWithSpeed, speed.value != 1.0 {
-      let playbackSpeed = speed.value
-      let adjustedTotal = (current + remaining) / playbackSpeed
-      current = (current / playbackSpeed).rounded()
-      remaining = adjustedTotal - current
-    }
-
-    var totalTimeRemaining = (totalDuration - currentTime)
-    if let speed, preferences.timeRemainingAdjustsWithSpeed {
-      totalTimeRemaining /= speed.value
-    }
-
-    self.progress = progress
-    self.current = current
-    self.remaining = remaining
-    self.totalProgress = overallProgress
-    self.totalTimeRemaining = totalTimeRemaining
+    progress = overallProgress
+    current = book.elapsed
+    remaining = book.remaining
+    totalProgress = overallProgress
+    totalTimeElapsed = book.elapsed
+    totalTimeRemaining = book.remaining
   }
 
   private func updateChapterProgress() {
     let currentTime = mediaProgress.currentTime
-    let totalDuration = total
-    let overallProgress = totalDuration > 0 ? currentTime / totalDuration : 0
+    let overallProgress = total > 0 ? currentTime / total : 0
+    let book = clock(start: 0, end: total, adjustsWithSpeed: preferences.timeRemainingAdjustsWithSpeed)
+    let adjustsWithSpeed = preferences.chapterProgressionAdjustsWithSpeed
 
-    var current: TimeInterval
-    var remaining: TimeInterval
-    let progress: CGFloat
-
-    if let chapters, chapters.current != nil {
-      current = chapters.currentElapsedTime(currentTime: currentTime)
-      remaining = chapters.currentRemainingTime(currentTime: currentTime)
-      progress = CGFloat(chapters.currentProgress(currentTime: currentTime))
+    if let chapters, let currentChapter = chapters.current {
+      let time = clock(start: currentChapter.start, end: currentChapter.end, adjustsWithSpeed: adjustsWithSpeed)
+      progress = chapters.currentProgress(currentTime: currentTime)
+      current = time.elapsed
+      remaining = time.remaining
     } else {
-      current = currentTime
-      remaining = totalDuration - currentTime
-      progress = CGFloat(overallProgress)
+      let time = clock(start: 0, end: total, adjustsWithSpeed: adjustsWithSpeed)
+      progress = overallProgress
+      current = time.elapsed
+      remaining = time.remaining
     }
 
-    if let speed, preferences.chapterProgressionAdjustsWithSpeed, speed.value != 1.0 {
-      let playbackSpeed = speed.value
-      let adjustedTotal = (current + remaining) / playbackSpeed
-      current = (current / playbackSpeed).rounded()
-      remaining = adjustedTotal - current
-    }
+    totalProgress = overallProgress
+    totalTimeElapsed = book.elapsed
+    totalTimeRemaining = book.remaining
+  }
 
-    var totalTimeRemaining = (totalDuration - currentTime)
-    if let speed, preferences.timeRemainingAdjustsWithSpeed {
-      totalTimeRemaining /= speed.value
-    }
-
-    self.progress = progress
-    self.current = current
-    self.remaining = remaining
-    self.totalProgress = overallProgress
-    self.totalTimeRemaining = totalTimeRemaining
+  private func clock(
+    start: TimeInterval,
+    end: TimeInterval,
+    adjustsWithSpeed: Bool
+  ) -> (elapsed: TimeInterval, remaining: TimeInterval) {
+    let rate = adjustsWithSpeed ? speed?.value ?? 1 : 1
+    let now = (mediaProgress.currentTime / rate).rounded(.down)
+    let elapsed = max(0, now - (start / rate).rounded(.down))
+    let remaining = max(0, (end / rate).rounded(.down) - now)
+    return (elapsed, remaining)
   }
 
   override func onProgressChanged(_ progress: Double) {

@@ -82,9 +82,16 @@ struct PlaybackProgressView: View {
 
               let clampedProgress = min(max(0, progress), 1)
               let total = model.current + model.remaining
+              let current = total * clampedProgress
+              let delta = current - model.current
               model.progress = clampedProgress
-              model.current = total * clampedProgress
-              model.remaining = total - model.current
+              model.current = current
+              model.remaining = total - current
+
+              model.totalTimeElapsed += delta
+              model.totalTimeRemaining -= delta
+              let bookTotal = model.totalTimeElapsed + model.totalTimeRemaining
+              model.totalProgress = bookTotal > 0 ? model.totalTimeElapsed / bookTotal : 0
             }
             .onEnded { _ in
               model.onProgressChanged(model.progress)
@@ -139,7 +146,7 @@ struct PlaybackProgressView: View {
       return (chapter.progress, chapter.elapsed, chapter.remaining)
     } else {
       guard model.totalProgress != model.progress else { return nil }
-      return (model.totalProgress, model.total * model.totalProgress, model.totalTimeRemaining)
+      return (model.totalProgress, model.totalTimeElapsed, model.totalTimeRemaining)
     }
   }
 }
@@ -273,6 +280,7 @@ extension PlaybackProgressView {
     var remaining: TimeInterval
     var total: TimeInterval
     var totalProgress: Double
+    var totalTimeElapsed: TimeInterval
     var totalTimeRemaining: TimeInterval
     var chapter: Chapter?
     var isDragging: Bool
@@ -284,6 +292,7 @@ extension PlaybackProgressView {
       remaining: TimeInterval,
       total: TimeInterval,
       totalProgress: Double,
+      totalTimeElapsed: TimeInterval = 0,
       totalTimeRemaining: TimeInterval,
       chapter: Chapter? = nil,
       isDragging: Bool = false,
@@ -294,6 +303,7 @@ extension PlaybackProgressView {
       self.remaining = remaining
       self.total = total
       self.totalProgress = totalProgress
+      self.totalTimeElapsed = totalTimeElapsed
       self.totalTimeRemaining = totalTimeRemaining
       self.chapter = chapter
       self.isDragging = isDragging
