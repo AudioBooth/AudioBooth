@@ -648,7 +648,8 @@ public final class AuthenticationService: ObservableObject {
         headers: headers,
         timeout: timeout
       )
-      return try await networkService.send(request).value.user
+      let response = try await networkService.send(request)
+      return response.value.user
     }
 
     func sendRefreshWithRetries() async throws -> Response.User {

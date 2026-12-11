@@ -140,13 +140,7 @@
       ],
     },
     { "path": "<PROJECT>/../CHANGELOG.md", "target-membership": [ "AudioBooth/resources" ] },
-    {
-      "kind": "folder",
-      "path": "AudioBooth TV",
-      "target-membership": [
-        "AudioBooth TV",
-      ],
-    },
+    { "kind": "folder", "path": "AudioBooth TV", "target-membership": [ "AudioBooth TV" ] },
     {
       "kind": "folder",
       "path": "AudioBooth TV TopShelf",
@@ -166,8 +160,7 @@
           ],
         },
       ],
-    },
-    {
+    }, {
       "kind": "group",
       "name": "Frameworks",
       "children": [
@@ -519,6 +512,7 @@
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "App Icon & Top Shelf Image",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+        "CLANG_ENABLE_OBJC_WEAK": "YES",
         "CODE_SIGN_ENTITLEMENTS": "AudioBooth TV/AudioBooth TV.entitlements",
         "CURRENT_PROJECT_VERSION": "1",
         "ENABLE_PREVIEWS": "YES",
@@ -529,7 +523,10 @@
         "INFOPLIST_KEY_NSLocalNetworkUsageDescription": "AudioBooth needs access to your local network to connect to your Audiobookshelf server and stream audiobooks.",
         "INFOPLIST_KEY_UILaunchScreen_Generation": "YES",
         "INFOPLIST_KEY_UIUserInterfaceStyle": "Automatic",
-        "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/Frameworks",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/Frameworks",
+        ],
         "MARKETING_VERSION": "1.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "$(ORG_IDENTIFIER).AudioBS",
         "REGISTER_APP_GROUPS": "YES",
@@ -549,12 +546,17 @@
         "resources",
       ],
       "build-settings": {
+        "CLANG_ENABLE_OBJC_WEAK": "YES",
         "CODE_SIGN_ENTITLEMENTS": "AudioBooth TV TopShelf/AudioBooth TV TopShelf.entitlements",
         "CURRENT_PROJECT_VERSION": "1",
         "INFOPLIST_FILE": "AudioBooth TV TopShelf/Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "AudioBooth TV TopShelf",
         "INFOPLIST_KEY_NSHumanReadableCopyright": "",
-        "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/Frameworks",
+          "@executable_path/../../Frameworks",
+        ],
         "MARKETING_VERSION": "1.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "$(ORG_IDENTIFIER).AudioBS.AudioBooth-TV-TopShelf",
         "REGISTER_APP_GROUPS": "YES",
