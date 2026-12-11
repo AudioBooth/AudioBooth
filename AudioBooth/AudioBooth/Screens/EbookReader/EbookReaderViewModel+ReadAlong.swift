@@ -23,8 +23,8 @@ extension EbookReaderViewModel {
   private static let sessionChecksBeforeReadAlong = 40
 
   var isReadAlongSupported: Bool {
-    if let bookID, (try? LocalBook.fetch(bookID: bookID))?.hasImportedNarration == true {
-      return mediaOverlayLoad != nil
+    if mediaOverlayLoad != nil {
+      return true
     }
     guard #available(iOS 26.0, *), SpeechTranscriber.isAvailable else { return false }
     return navigator is DecorableNavigator && hasAudiobook

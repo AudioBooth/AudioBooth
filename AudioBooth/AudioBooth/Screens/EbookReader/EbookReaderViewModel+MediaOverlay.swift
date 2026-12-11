@@ -16,16 +16,18 @@ extension EbookReaderViewModel {
 
   func setupMediaOverlay(for publication: Publication) {
     guard navigator is EPUBNavigatorViewController,
+      publication.hasGuidedNavigation,
       let bookID,
       let localBook = try? LocalBook.fetch(bookID: bookID),
-      localBook.hasImportedNarration
+      !localBook.tracks.isEmpty
     else {
       return
     }
 
-    let trackStartOffsets = localBook.orderedTracks.map(\.startOffset)
+    let tracks = localBook.orderedTracks
+    isNarrationImported = localBook.hasImportedNarration
     mediaOverlayLoad = Task { [weak self] in
-      let timeline = await MediaOverlayTimeline.load(from: publication, trackStartOffsets: trackStartOffsets)
+      let timeline = await MediaOverlayTimeline.load(from: publication, tracks: tracks)
       guard let self else { return }
 
       self.mediaOverlayTimeline = timeline
@@ -37,20 +39,24 @@ extension EbookReaderViewModel {
   }
 
   func toggleMediaOverlayReadAlong() {
-    guard mediaOverlayTimeline != nil else { return }
-
     if isFollowingMediaOverlay, narrationPlayer?.isPlaying == true {
       stopFollowingMediaOverlay()
       return
     }
 
-    startFollowingMediaOverlay()
-
-    if let narrationPlayer {
-      if !narrationPlayer.isPlaying {
+    if let narrationPlayer, !narrationPlayer.isPlaying {
+      Task {
+        if let time = await visiblePageTime(awayFrom: narrationPlayer) {
+          narrationPlayer.seekToTime(time)
+        }
+        startFollowingMediaOverlay()
         narrationPlayer.onPlayTapped()
       }
-    } else {
+      return
+    }
+
+    startFollowingMediaOverlay()
+    if narrationPlayer == nil {
       Task { await playNarrationFromVisiblePage() }
     }
   }
@@ -88,7 +94,9 @@ extension EbookReaderViewModel {
       return
     }
 
-    guard mediaOverlayTimeline != nil, narrationPlayer?.isPlaying == false, readAlongNavigationTask == nil else {
+    guard isNarrationImported, mediaOverlayTimeline != nil, narrationPlayer?.isPlaying == false,
+      readAlongNavigationTask == nil
+    else {
       return
     }
 
@@ -131,24 +139,29 @@ extension EbookReaderViewModel {
 
   private func retargetMediaOverlay() async {
     guard readAlongNavigationTask == nil,
-      let timeline = mediaOverlayTimeline,
       let narrationPlayer,
       !narrationPlayer.isPlaying,
       !narrationPlayer.isLoading,
-      let currentIndex = timeline.clipIndex(at: narrationPlayer.secondsFromStartOfBook)
-    else {
-      return
-    }
-
-    let visible = await visibleClipIndices()
-    guard let first = visible.first, !visible.contains(currentIndex),
+      let time = await visiblePageTime(awayFrom: narrationPlayer),
       readAlongNavigationTask == nil, !narrationPlayer.isPlaying, !Task.isCancelled
     else {
       return
     }
 
     stopFollowingMediaOverlay()
-    narrationPlayer.seekToTime(timeline.starts[first])
+    narrationPlayer.seekToTime(time)
+  }
+
+  private func visiblePageTime(awayFrom player: BookPlayerModel) async -> TimeInterval? {
+    guard let timeline = mediaOverlayTimeline,
+      let currentIndex = timeline.clipIndex(at: player.secondsFromStartOfBook)
+    else {
+      return nil
+    }
+
+    let visible = await visibleClipIndices()
+    guard let first = visible.first, !visible.contains(currentIndex) else { return nil }
+    return timeline.starts[first]
   }
 
   private func startClipIndex() async -> Int {

@@ -1,28 +1,38 @@
 import Foundation
+import Models
 import ReadiumShared
 
 nonisolated struct MediaOverlayTimeline: Sendable {
+  private static let secondsPastTrackEndTolerated: TimeInterval = 2
+
   let overlay: MediaOverlay
   let starts: [TimeInterval]
+  let order: [Int]
 
-  private let order: [Int]
+  init?(overlay: MediaOverlay, tracks: [Track]) {
+    guard overlay.audioFiles.count == tracks.count else { return nil }
 
-  init?(overlay: MediaOverlay, trackStartOffsets: [TimeInterval]) {
-    let audioFiles = overlay.audioFiles
-    guard audioFiles.count == trackStartOffsets.count else { return nil }
+    let spans = tracks.map { (start: $0.startOffset, duration: $0.duration) }
+    let spansByAudio = Dictionary(uniqueKeysWithValues: zip(overlay.audioFiles.map(\.string), spans))
 
-    let trackStarts = Dictionary(uniqueKeysWithValues: zip(audioFiles.map(\.string), trackStartOffsets))
-    let starts = overlay.clips.map { (trackStarts[$0.audio.string] ?? 0) + $0.begin }
+    var starts: [TimeInterval] = []
+    for clip in overlay.clips {
+      guard let span = spansByAudio[clip.audio.string],
+        clip.begin <= span.duration + Self.secondsPastTrackEndTolerated
+      else {
+        return nil
+      }
+      starts.append(span.start + clip.begin)
+    }
 
     self.overlay = overlay
     self.starts = starts
     self.order = starts.indices.sorted { starts[$0] < starts[$1] }
   }
 
-  @concurrent
-  static func load(from publication: Publication, trackStartOffsets: [TimeInterval]) async -> MediaOverlayTimeline? {
+  static func load(from publication: Publication, tracks: [Track]) async -> MediaOverlayTimeline? {
     guard let overlay = await MediaOverlay.load(from: publication) else { return nil }
-    return MediaOverlayTimeline(overlay: overlay, trackStartOffsets: trackStartOffsets)
+    return MediaOverlayTimeline(overlay: overlay, tracks: tracks)
   }
 
   func clipIndex(at time: TimeInterval) -> Int? {

@@ -141,7 +141,7 @@ final class NarrationImporter {
       offset += duration
     }
 
-    guard let timeline = MediaOverlayTimeline(overlay: overlay, trackStartOffsets: tracks.map(\.startOffset)) else {
+    guard let timeline = MediaOverlayTimeline(overlay: overlay, tracks: tracks) else {
       throw ImportError.missingOverlay
     }
 

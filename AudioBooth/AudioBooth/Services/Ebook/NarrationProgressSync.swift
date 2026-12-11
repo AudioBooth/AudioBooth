@@ -19,12 +19,12 @@ final class NarrationProgressSync {
 
     bookID = book.bookID
     self.mediaProgress = mediaProgress
-    let trackStartOffsets = book.orderedTracks.map(\.startOffset)
+    let tracks = book.orderedTracks
 
     Task { [weak self] in
       guard let publication = try? await EbookPublicationLoader().open(at: ebookURL) else { return }
 
-      self?.timeline = await MediaOverlayTimeline.load(from: publication, trackStartOffsets: trackStartOffsets)
+      self?.timeline = await MediaOverlayTimeline.load(from: publication, tracks: tracks)
     }
   }
 

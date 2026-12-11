@@ -48,6 +48,7 @@ final class EbookReaderViewModel: EbookReaderView.Model {
   var mediaOverlayFollowTask: Task<Void, Never>?
   var mediaOverlayRetargetTask: Task<Void, Never>?
   var hasPositionedReader = false
+  var isNarrationImported = false
 
   private var catchUpCheck: Task<Void, Never>?
   private var cancellables = Set<AnyCancellable>()
@@ -176,10 +177,17 @@ final class EbookReaderViewModel: EbookReaderView.Model {
   }
 
   override func onReadAlongTapped() {
+    if mediaOverlayTimeline != nil {
+      toggleMediaOverlayReadAlong()
+      return
+    }
+
     if let mediaOverlayLoad {
       Task {
         await mediaOverlayLoad.value
-        toggleMediaOverlayReadAlong()
+        if supportsReadAlong {
+          onReadAlongTapped()
+        }
       }
       return
     }
