@@ -49,32 +49,33 @@ struct ContentView: View {
     content
       .observesHinge()
       .fullScreenCover(isPresented: $playerManager.isShowingFullPlayer) {
-        if let currentPlayer = playerManager.current {
-          if preferences.assistedPlayer {
-            AssistedPlayer(model: currentPlayer)
-              .displayScaled()
-              .interactiveDismissDisabled()
-          } else {
-            BookPlayer(model: currentPlayer)
-              .displayScaled()
-              .zoomTransition(sourceID: "player", in: playerNamespace)
-              .interactiveDismissDisabled(currentPlayer.isLocked)
-              .onAppear {
-                UIApplication.shared.isIdleTimerDisabled = preferences.keepScreenAwakeInPlayer
-              }
-              .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
-              .onChange(of: preferences.keepScreenAwakeInPlayer) { _, newValue in
-                UIApplication.shared.isIdleTimerDisabled = newValue
-              }
+        Group {
+          if let currentPlayer = playerManager.current {
+            if preferences.assistedPlayer {
+              AssistedPlayer(model: currentPlayer)
+                .displayScaled()
+                .interactiveDismissDisabled()
+            } else {
+              BookPlayer(model: currentPlayer)
+                .displayScaled()
+                .zoomTransition(sourceID: "player", in: playerNamespace)
+                .interactiveDismissDisabled(currentPlayer.isLocked)
+                .onAppear {
+                  UIApplication.shared.isIdleTimerDisabled = preferences.keepScreenAwakeInPlayer
+                }
+                .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+                .onChange(of: preferences.keepScreenAwakeInPlayer) { _, newValue in
+                  UIApplication.shared.isIdleTimerDisabled = newValue
+                }
+            }
           }
         }
-      }
-      .fullScreenCover(item: $playerManager.reader) { reader in
-        NavigationStack {
-          EbookReaderView(model: reader)
+        .fullScreenCover(item: readerBinding(abovePlayer: true)) { reader in
+          readerView(reader)
+            .environment(\.appColorScheme, colorScheme)
         }
-        .displayScaled()
       }
+      .fullScreenCover(item: readerBinding(abovePlayer: false), content: readerView)
       .adaptivePresentation(isPresented: miniPlayerBinding(\.isQueuePresented)) {
         PlayerQueueView(model: PlayerQueueViewModel())
           .displayScaled()
@@ -111,6 +112,20 @@ struct ContentView: View {
           playerManager.showFullPlayer()
         }
       }
+  }
+
+  private func readerBinding(abovePlayer: Bool) -> Binding<EbookReaderView.Model?> {
+    Binding(
+      get: { playerManager.isShowingFullPlayer == abovePlayer ? playerManager.reader : nil },
+      set: { playerManager.reader = $0 }
+    )
+  }
+
+  private func readerView(_ reader: EbookReaderView.Model) -> some View {
+    NavigationStack {
+      EbookReaderView(model: reader)
+    }
+    .displayScaled()
   }
 
   private func miniPlayerBinding(_ keyPath: ReferenceWritableKeyPath<BookPlayer.Model, Bool>) -> Binding<Bool> {

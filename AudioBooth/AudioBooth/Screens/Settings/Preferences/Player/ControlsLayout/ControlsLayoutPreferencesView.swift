@@ -133,6 +133,7 @@ extension PlayerControl {
     case .equalizer: .red
     case .lock: .gray
     case .pageMatch: .teal
+    case .ebook: .brown
     }
   }
 }

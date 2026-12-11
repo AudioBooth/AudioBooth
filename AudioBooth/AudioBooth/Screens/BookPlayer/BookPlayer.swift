@@ -167,6 +167,12 @@ struct BookPlayer: View {
               }
             }
 
+            if model.hasEbook, disabledControls.contains(.ebook) {
+              Button(action: { model.onReadTapped() }) {
+                Label(PlayerControl.ebook.displayName, systemImage: PlayerControl.ebook.systemImage)
+              }
+            }
+
             Divider()
 
             Button(action: { model.isSettingsPresented = true }) {

@@ -3,6 +3,10 @@ import ReadiumNavigator
 import SwiftUI
 import UIKit
 
+extension EnvironmentValues {
+  @Entry var appColorScheme: ColorScheme? = nil
+}
+
 struct EbookReaderView: View {
   static let miniPlayerHeight: CGFloat = 48
   static let miniPlayerSpacing: CGFloat = 8
@@ -16,6 +20,7 @@ struct EbookReaderView: View {
   @ObservedObject var model: Model
   @Environment(\.dismiss) private var dismiss
   @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.appColorScheme) private var appColorScheme
   @Environment(\.scenePhase) private var scenePhase
 
   @State private var showControls = false
@@ -63,7 +68,7 @@ struct EbookReaderView: View {
       }
       .overlay { scrubBubble }
       .statusBarHidden(true)
-      .preferredColorScheme(preferredColorScheme)
+      .preferredColorScheme(preferredColorScheme ?? appColorScheme)
       .background {
         if volumeButtonsEnabled {
           VolumeButtonObserver(

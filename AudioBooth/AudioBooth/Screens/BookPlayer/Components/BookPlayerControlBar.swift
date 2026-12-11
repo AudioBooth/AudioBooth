@@ -68,6 +68,11 @@ struct BookPlayerControlBar: View {
       if model.supportsPageMatch {
         BookPlayer.ControlButton(control: control, action: model.onPageMatchTapped)
       }
+
+    case .ebook:
+      if model.hasEbook {
+        BookPlayer.ControlButton(control: control, action: model.onReadTapped)
+      }
     }
   }
 }

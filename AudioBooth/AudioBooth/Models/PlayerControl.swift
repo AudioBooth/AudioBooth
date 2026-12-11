@@ -9,6 +9,7 @@ enum PlayerControl: String, CaseIterable, Identifiable, Codable {
   case equalizer
   case lock
   case pageMatch
+  case ebook
 
   var id: String { rawValue }
 
@@ -22,6 +23,7 @@ enum PlayerControl: String, CaseIterable, Identifiable, Codable {
     case .equalizer: "Equalizer"
     case .lock: "Lock"
     case .pageMatch: "Page Match"
+    case .ebook: "Ebook"
     }
   }
 
@@ -35,6 +37,7 @@ enum PlayerControl: String, CaseIterable, Identifiable, Codable {
     case .equalizer: "slider.vertical.3"
     case .lock: "lock.fill"
     case .pageMatch: "camera.viewfinder"
+    case .ebook: "book"
     }
   }
 
