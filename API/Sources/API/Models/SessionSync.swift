@@ -11,6 +11,8 @@ public struct SessionSync: Codable, Sendable {
   public let timeListening: TimeInterval?
   public let playMethod: Int?
   public let mediaPlayer: String?
+  public let displayTitle: String?
+  public let displayAuthor: String?
   public let deviceInfo: DeviceInfo
   public let startedAt: Int
   public let updatedAt: Int
@@ -54,6 +56,8 @@ public struct SessionSync: Codable, Sendable {
     timeListening: TimeInterval,
     startedAt: Int,
     updatedAt: Int,
+    displayTitle: String? = nil,
+    displayAuthor: String? = nil,
     deviceInfo: DeviceInfo
   ) {
     self.id = id
@@ -66,6 +70,8 @@ public struct SessionSync: Codable, Sendable {
     self.timeListening = timeListening
     self.playMethod = 3
     self.mediaPlayer = "ios"
+    self.displayTitle = displayTitle
+    self.displayAuthor = displayAuthor
     self.deviceInfo = deviceInfo
     self.startedAt = startedAt
     self.updatedAt = updatedAt

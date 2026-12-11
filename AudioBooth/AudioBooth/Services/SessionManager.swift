@@ -704,6 +704,8 @@ extension SessionSync {
       timeListening: session.timeListening + session.pendingListeningTime,
       startedAt: Int(session.startedAt.timeIntervalSince1970 * 1000),
       updatedAt: Int(session.updatedAt.timeIntervalSince1970 * 1000),
+      displayTitle: session.displayTitle,
+      displayAuthor: session.displayAuthor,
       deviceInfo: SessionSync.DeviceInfo(
         deviceID: SessionService.deviceID,
         clientName: "AudioBooth iOS",
