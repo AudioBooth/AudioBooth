@@ -668,6 +668,8 @@ extension PlayerManager {
   private func restartIfFinished(_ bookID: String) {
     if let mediaProgress = try? MediaProgress.fetch(bookID: bookID), mediaProgress.isFinished {
       mediaProgress.currentTime = 0
+      mediaProgress.isFinished = false
+      mediaProgress.lastUpdate = Date()
     }
   }
 
