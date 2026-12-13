@@ -216,6 +216,7 @@ final class PlayerManager: ObservableObject, Sendable {
   }
 
   func resetProgress(_ progress: MediaProgress) throws {
+    SessionManager.shared.removePendingFinish(bookID: progress.bookID)
     if let currentPlayer = current as? BookPlayerModel, currentPlayer.id == progress.bookID {
       currentPlayer.seekToTime(0)
       progress.reset()

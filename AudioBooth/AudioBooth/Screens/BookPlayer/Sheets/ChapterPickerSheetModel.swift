@@ -112,14 +112,15 @@ final class ChapterPickerSheetViewModel: ChapterPickerSheet.Model {
       let previousChapter = chapters[currentIndex - 1]
       currentIndex -= 1
       let seekTime = previousChapter.start + 0.1
+      persistSeek(to: seekTime)
       player.seek(to: seekTime)
       record(chapter: previousChapter, position: seekTime)
     } else {
       let seekTime = currentChapter.start + 0.1
+      persistSeek(to: seekTime)
       player.seek(to: seekTime)
       record(chapter: currentChapter, position: seekTime)
     }
-    mediaProgress.lastPlayedAt = Date()
   }
 
   override func onNextChapterTapped() {
@@ -132,18 +133,28 @@ final class ChapterPickerSheetViewModel: ChapterPickerSheet.Model {
     currentIndex += 1
     let nextChapter = chapters[currentIndex]
     let seekTime = nextChapter.start + 0.1
+    persistSeek(to: seekTime)
     player.seek(to: seekTime)
     record(chapter: nextChapter, position: seekTime)
-    mediaProgress.lastPlayedAt = Date()
   }
 
   override func onChapterTapped(at index: Int) {
     let chapter = chapters[index]
     currentIndex = index
     let seekTime = chapter.start + 0.1
+    persistSeek(to: seekTime)
     player.seek(to: seekTime)
     record(chapter: chapter, position: seekTime)
+  }
+
+  private func persistSeek(to time: TimeInterval) {
+    mediaProgress.currentTime = time
     mediaProgress.lastPlayedAt = Date()
+    mediaProgress.lastUpdate = Date()
+    if mediaProgress.duration > 0, mediaProgress.duration.isFinite {
+      mediaProgress.progress = time / mediaProgress.duration
+    }
+    try? mediaProgress.save()
   }
 
   private func record(chapter: Chapter, position: TimeInterval) {

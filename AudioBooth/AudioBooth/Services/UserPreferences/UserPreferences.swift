@@ -22,6 +22,9 @@ final class UserPreferences: ObservableObject {
   @AppStorage("removeDownloadOnCompletion")
   var removeDownloadOnCompletion: Bool = false
 
+  @AppStorage("autoFinishThreshold")
+  var autoFinishThreshold: Double = 10.0
+
   @AppStorage("autoDownloadDelay")
   var autoDownloadDelay: AutoDownloadDelay = .none
 

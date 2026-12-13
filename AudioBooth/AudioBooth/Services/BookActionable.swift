@@ -14,7 +14,7 @@ extension BookActionable {
   public func markAsFinished() async throws {
     try MediaProgress.markAsFinished(for: bookID)
 
-    try await Audiobookshelf.shared.progress.markAsFinished(bookID: bookID)
+    try await SessionManager.shared.markAsFinished(progressID: bookID, bookID: bookID)
 
     if UserPreferences.shared.removeDownloadOnCompletion {
       if DownloadManager.shared.downloadStates[bookID] == .downloaded, PlayerManager.shared.current?.id != bookID {
@@ -34,6 +34,7 @@ extension BookActionable {
       try await Audiobookshelf.shared.progress.reset(progressID: apiProgress.id)
     }
 
+    SessionManager.shared.removePendingFinish(bookID: bookID)
     if let progress {
       try PlayerManager.shared.resetProgress(progress)
     }

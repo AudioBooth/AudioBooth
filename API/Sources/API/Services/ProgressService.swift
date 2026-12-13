@@ -89,6 +89,8 @@ public final class ProgressService {
   private func send<T: Decodable>(_ request: NetworkRequest<T>, failure: String) async throws -> T {
     do {
       return try await send(request)
+    } catch let error as NetworkError {
+      throw error
     } catch {
       throw Audiobookshelf.AudiobookshelfError.networkError(
         "\(failure): \(error.localizedDescription)"

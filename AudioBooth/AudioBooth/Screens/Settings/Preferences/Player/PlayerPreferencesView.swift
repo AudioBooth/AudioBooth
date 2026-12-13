@@ -95,6 +95,23 @@ struct PlayerPreferencesView: View {
         }
         .listRowBackground(theme.colors.background.card)
 
+        Picker(selection: $preferences.autoFinishThreshold) {
+          Text("At End").tag(0.0)
+          Text("10 seconds").tag(10.0)
+          Text("30 seconds").tag(30.0)
+          Text("1 minute").tag(60.0)
+          Text("2 minutes").tag(120.0)
+          Text("5 minutes").tag(300.0)
+        } label: {
+          PreferenceRow(
+            systemImage: "checkmark.circle",
+            tint: .green,
+            title: "Auto-Finish Threshold",
+            subtitle: "Mark finished when remaining time is within this limit"
+          )
+        }
+        .listRowBackground(theme.colors.background.card)
+
         #if !targetEnvironment(macCatalyst)
         Toggle(isOn: $preferences.showCastButton) {
           PreferenceRow(

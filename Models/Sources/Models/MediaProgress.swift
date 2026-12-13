@@ -60,8 +60,8 @@ public final class MediaProgress {
       currentTime = apiProgress.duration ?? 0
     }
 
-    let lastUpdate = Date(timeIntervalSince1970: TimeInterval(apiProgress.lastUpdate / 1000))
-    let startedAt = Date(timeIntervalSince1970: TimeInterval(apiProgress.startedAt / 1000))
+    let lastUpdate = Date(timeIntervalSince1970: TimeInterval(apiProgress.lastUpdate) / 1000)
+    let startedAt = Date(timeIntervalSince1970: TimeInterval(apiProgress.startedAt) / 1000)
 
     self.init(
       bookID: apiProgress.episodeId ?? apiProgress.libraryItemId,
@@ -74,7 +74,7 @@ public final class MediaProgress {
       ebookLocation: apiProgress.ebookLocation,
       isFinished: apiProgress.isFinished,
       startedAt: startedAt,
-      finishedAt: apiProgress.finishedAt.map { Date(timeIntervalSince1970: TimeInterval($0 / 1000)) },
+      finishedAt: apiProgress.finishedAt.map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) },
       lastUpdate: lastUpdate
     )
   }
@@ -146,9 +146,9 @@ extension MediaProgress {
       remoteProgress = min(1, remoteCurrentTime / resolvedDuration)
     }
 
-    let remoteLastUpdate = Date(timeIntervalSince1970: TimeInterval(apiProgress.lastUpdate / 1000))
-    let remoteStartedAt = Date(timeIntervalSince1970: TimeInterval(apiProgress.startedAt / 1000))
-    let remoteFinishedAt = apiProgress.finishedAt.map { Date(timeIntervalSince1970: TimeInterval($0 / 1000)) }
+    let remoteLastUpdate = Date(timeIntervalSince1970: TimeInterval(apiProgress.lastUpdate) / 1000)
+    let remoteStartedAt = Date(timeIntervalSince1970: TimeInterval(apiProgress.startedAt) / 1000)
+    let remoteFinishedAt = apiProgress.finishedAt.map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) }
 
     id = apiProgress.id
     duration = resolvedDuration
@@ -203,6 +203,8 @@ extension MediaProgress {
       MediaProgress.cache[bookID] = progress
     } else if let progress = ebookProgress {
       MediaProgress.cache[bookID] = progress
+    } else {
+      MediaProgress.cache.removeValue(forKey: bookID)
     }
   }
 
@@ -328,7 +330,11 @@ extension MediaProgress {
   }
 
   @MainActor
-  public static func syncFromAPI(userData: User, currentPlayingBookID: String? = nil) throws {
+  public static func syncFromAPI(
+    userData: User,
+    currentPlayingBookID: String? = nil,
+    pendingFinishBookIDs: Set<String> = []
+  ) throws {
     let context = ModelContextProvider.shared.context
 
     let allLocalProgress = try MediaProgress.fetchAll()
@@ -359,6 +365,8 @@ extension MediaProgress {
         cache[bookID] = item.progress
       } else if let progress = item.ebookProgress {
         cache[bookID] = progress
+      } else {
+        cache.removeValue(forKey: bookID)
       }
     }
 
@@ -368,7 +376,9 @@ extension MediaProgress {
           continue
         }
 
-        if pendingSessionBookIDs.contains(localProgress.bookID) {
+        if pendingSessionBookIDs.contains(localProgress.bookID)
+          || pendingFinishBookIDs.contains(localProgress.bookID)
+        {
           continue
         }
 

@@ -634,9 +634,12 @@ extension BookPlayerModel {
 
   func moveProgress(to time: TimeInterval) {
     mediaProgress.currentTime = time
+    mediaProgress.lastUpdate = Date()
 
-    guard mediaProgress.duration > 0, mediaProgress.duration.isFinite else { return }
-    mediaProgress.progress = time / mediaProgress.duration
+    if mediaProgress.duration > 0, mediaProgress.duration.isFinite {
+      mediaProgress.progress = time / mediaProgress.duration
+    }
+    try? mediaProgress.save()
   }
 
   func stopPlayer() {
@@ -1472,7 +1475,7 @@ extension BookPlayerModel {
       !mediaProgress.isFinished,
       chapters?.isShuffled != true,
       mediaProgress.duration > 0,
-      mediaProgress.remaining <= 60
+      mediaProgress.remaining <= max(1, userPreferences.autoFinishThreshold)
     else { return }
 
     if let chapters, chapters.repeatMode != .off {
@@ -1502,7 +1505,10 @@ extension BookPlayerModel {
         do {
           try MediaProgress.markAsFinished(for: episodeID)
           let episodeProgressID = "\(podcastID)/\(episodeID)"
-          try await audiobookshelf.progress.markAsFinished(bookID: episodeProgressID)
+          try await sessionManager.markAsFinished(
+            progressID: episodeProgressID,
+            bookID: episodeID
+          )
         } catch {
           AppLogger.player.error("Failed to mark episode as finished: \(error)")
         }

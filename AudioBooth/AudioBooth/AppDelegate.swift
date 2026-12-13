@@ -61,6 +61,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
       }
     }
 
+    _ = NetworkMonitor.shared
     _ = WatchConnectivityManager.shared
     _ = SessionManager.shared
     _ = SleepTimerActivityCleanup.shared

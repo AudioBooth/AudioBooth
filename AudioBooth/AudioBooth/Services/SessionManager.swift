@@ -19,6 +19,7 @@ final class SessionManager {
   private let taskIdentifier = "me.jgrenier.AudioBS.close-session"
   private let sessionIDKey = "activeSessionID"
   private let retryCountKey = "sessionCloseRetryCount"
+  private let pendingFinishesKey = "pendingFinishedProgressItems"
   private let inactivityTimeout: TimeInterval = 10 * 60
   private let audiobookshelf = Audiobookshelf.shared
 
@@ -26,6 +27,7 @@ final class SessionManager {
   private var lastSyncAt = Date()
   private var inactivityTask: Task<Void, Never>?
   private var unsyncedSyncTask: Task<Void, Never>?
+  private var pendingForcedSync = false
   private var lastUnsyncedSyncAt = Date.distantPast
   private var unsyncedSyncDelay: TimeInterval = 0
   private var cancellables = Set<AnyCancellable>()
@@ -439,13 +441,138 @@ extension SessionManager {
     }
   }
 
-  func syncUnsyncedSessions() {
+  private struct PendingFinish: Codable, Equatable {
+    let progressID: String
+    let bookID: String
+    let serverID: String?
+  }
+
+  var pendingFinishBookIDs: Set<String> {
+    let currentServerID = audiobookshelf.authentication.server?.id
+    return Set(
+      loadPendingFinishes()
+        .filter { $0.serverID == nil || $0.serverID == currentServerID }
+        .map(\.bookID)
+    )
+  }
+
+  static func isNonRetryableHTTPError(_ error: Error) -> Bool {
+    if let networkError = error as? NetworkError,
+      case .httpError(let statusCode, _) = networkError
+    {
+      return !([401, 408, 429].contains(statusCode) || statusCode >= 500)
+    }
+    return false
+  }
+
+  func markAsFinished(progressID: String, bookID: String) async throws {
+    if NetworkMonitor.shared.isConnected {
+      do {
+        try await audiobookshelf.progress.markAsFinished(bookID: progressID)
+        removePendingFinish(bookID: bookID)
+      } catch {
+        if Self.isNonRetryableHTTPError(error) {
+          throw error
+        }
+        enqueuePendingFinish(progressID: progressID, bookID: bookID)
+      }
+    } else {
+      enqueuePendingFinish(progressID: progressID, bookID: bookID)
+    }
+  }
+
+  func enqueuePendingFinish(progressID: String, bookID: String) {
+    let serverID = audiobookshelf.authentication.server?.id
+    var items = loadPendingFinishes()
+    items.removeAll { $0.bookID == bookID && $0.serverID == serverID }
+    items.append(PendingFinish(progressID: progressID, bookID: bookID, serverID: serverID))
+    savePendingFinishes(items)
+    AppLogger.session.info("Queued offline finish sync for \(progressID)")
+  }
+
+  func removePendingFinish(bookID: String) {
+    let serverID = audiobookshelf.authentication.server?.id
+    var items = loadPendingFinishes()
+    let originalCount = items.count
+    items.removeAll { $0.bookID == bookID && ($0.serverID == nil || $0.serverID == serverID) }
+    if items.count != originalCount {
+      savePendingFinishes(items)
+    }
+  }
+
+  private func loadPendingFinishes() -> [PendingFinish] {
+    guard let data = UserDefaults.standard.data(forKey: pendingFinishesKey),
+      let items = try? JSONDecoder().decode([PendingFinish].self, from: data)
+    else {
+      return []
+    }
+    return items
+  }
+
+  private func savePendingFinishes(_ items: [PendingFinish]) {
+    if items.isEmpty {
+      UserDefaults.standard.removeObject(forKey: pendingFinishesKey)
+    } else if let data = try? JSONEncoder().encode(items) {
+      UserDefaults.standard.set(data, forKey: pendingFinishesKey)
+    }
+  }
+
+  private func flushPendingFinishes() async -> Bool {
+    let currentServerID = audiobookshelf.authentication.server?.id
+    let allItems = loadPendingFinishes()
+    let matching = allItems.filter { $0.serverID == nil || $0.serverID == currentServerID }
+    guard !matching.isEmpty else { return true }
+
+    var hadFailure = false
+    for entry in matching {
+      do {
+        let progress = try MediaProgress.fetch(bookID: entry.bookID)
+        guard let progress, progress.isFinished else {
+          removePendingFinish(bookID: entry.bookID)
+          continue
+        }
+      } catch {
+        AppLogger.session.error("Failed to verify local progress for \(entry.bookID): \(error)")
+        continue
+      }
+
+      do {
+        try await audiobookshelf.progress.markAsFinished(bookID: entry.progressID)
+        removePendingFinish(bookID: entry.bookID)
+        AppLogger.session.info("Synced queued offline finish for \(entry.progressID)")
+      } catch {
+        if Self.isNonRetryableHTTPError(error) {
+          AppLogger.session.warning(
+            "Server rejected queued finish for \(entry.progressID), dropping it: \(error)"
+          )
+          removePendingFinish(bookID: entry.bookID)
+          continue
+        }
+
+        hadFailure = true
+        AppLogger.session.error(
+          "Failed to sync queued offline finish for \(entry.progressID): \(error)"
+        )
+        break
+      }
+    }
+    return !hadFailure
+  }
+
+  func syncUnsyncedSessions(force: Bool = false) {
     guard unsyncedSyncTask == nil else {
+      if force {
+        pendingForcedSync = true
+        unsyncedSyncDelay = 0
+      }
       AppLogger.session.debug("Unsynced session sync already in progress")
       return
     }
 
-    if Date.now.timeIntervalSince(lastUnsyncedSyncAt) < unsyncedSyncDelay {
+    if force {
+      unsyncedSyncDelay = 0
+      pendingForcedSync = false
+    } else if Date.now.timeIntervalSince(lastUnsyncedSyncAt) < unsyncedSyncDelay {
       AppLogger.session.debug(
         "Skipping unsynced session sync, next attempt allowed after \(self.unsyncedSyncDelay)s"
       )
@@ -457,11 +584,13 @@ extension SessionManager {
       unsyncedSessions = try PlaybackSession.fetchUnsynced()
     } catch {
       AppLogger.session.error("Failed to fetch unsynced sessions: \(error)")
-      return
+      unsyncedSessions = []
     }
 
-    guard !unsyncedSessions.isEmpty else {
-      AppLogger.session.debug("No unsynced sessions to sync")
+    let hasPendingFinishes = !pendingFinishBookIDs.isEmpty
+
+    guard !unsyncedSessions.isEmpty || hasPendingFinishes else {
+      AppLogger.session.debug("No unsynced sessions or pending finishes to sync")
       return
     }
 
@@ -469,7 +598,13 @@ extension SessionManager {
 
     lastUnsyncedSyncAt = .now
     unsyncedSyncTask = Task {
-      defer { unsyncedSyncTask = nil }
+      defer {
+        unsyncedSyncTask = nil
+        if pendingForcedSync {
+          pendingForcedSync = false
+          syncUnsyncedSessions(force: true)
+        }
+      }
 
       var syncedCount = 0
       for session in unsyncedSessions {
@@ -493,6 +628,12 @@ extension SessionManager {
           )
           return
         }
+      }
+
+      let finishesSucceeded = await flushPendingFinishes()
+      if !finishesSucceeded {
+        unsyncedSyncDelay = max(60, min(unsyncedSyncDelay * 2, 16 * 60))
+        return
       }
 
       unsyncedSyncDelay = 30

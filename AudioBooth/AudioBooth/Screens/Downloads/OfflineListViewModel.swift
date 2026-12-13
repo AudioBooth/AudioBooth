@@ -471,10 +471,13 @@ extension OfflineListViewModel {
         }
       } else if let episode = allEpisodes.first(where: { $0.episodeID == id }) {
         do {
-          let podcastID = episode.podcast?.podcastID ?? ""
-          let episodeProgressID = "\(podcastID)/\(episode.episodeID)"
           try MediaProgress.markAsFinished(for: episode.episodeID)
-          try await audiobookshelf.progress.markAsFinished(bookID: episodeProgressID)
+          guard let podcastID = episode.podcast?.podcastID, !podcastID.isEmpty else { continue }
+          let episodeProgressID = "\(podcastID)/\(episode.episodeID)"
+          try await SessionManager.shared.markAsFinished(
+            progressID: episodeProgressID,
+            bookID: episode.episodeID
+          )
         } catch {
           AppLogger.viewModel.error("Failed to mark episode \(id) as finished: \(error)")
         }
@@ -509,6 +512,7 @@ extension OfflineListViewModel {
             try await audiobookshelf.progress.reset(progressID: apiProgress.id)
           }
 
+          SessionManager.shared.removePendingFinish(bookID: episode.episodeID)
           if let progress {
             try PlayerManager.shared.resetProgress(progress)
           }

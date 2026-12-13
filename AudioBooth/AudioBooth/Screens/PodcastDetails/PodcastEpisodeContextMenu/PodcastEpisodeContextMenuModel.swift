@@ -163,7 +163,10 @@ final class PodcastEpisodeContextMenuModel: PodcastEpisodeContextMenu.Model {
     Task {
       do {
         try MediaProgress.markAsFinished(for: episodeID)
-        try await Audiobookshelf.shared.progress.markAsFinished(bookID: episodeProgressID)
+        try await SessionManager.shared.markAsFinished(
+          progressID: episodeProgressID,
+          bookID: episodeID
+        )
         actions.remove(.markAsFinished)
         actions.insert(.resetProgress)
         onProgressChanged?()
@@ -191,6 +194,7 @@ final class PodcastEpisodeContextMenuModel: PodcastEpisodeContextMenu.Model {
         } else if let apiProgress = try await Audiobookshelf.shared.progress.fetch(bookID: episodeProgressID) {
           try await Audiobookshelf.shared.progress.reset(progressID: apiProgress.id)
         }
+        SessionManager.shared.removePendingFinish(bookID: episodeID)
         if let progress {
           try playerManager.resetProgress(progress)
         }

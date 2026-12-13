@@ -75,6 +75,7 @@ final class PodcastEpisodeDetailViewModel: PodcastEpisodeDetailView.Model {
           } else if let apiProgress = try await Audiobookshelf.shared.progress.fetch(bookID: episodeProgressID) {
             try await Audiobookshelf.shared.progress.reset(progressID: apiProgress.id)
           }
+          SessionManager.shared.removePendingFinish(bookID: episodeID)
           if let progress {
             try playerManager.resetProgress(progress)
           }
@@ -82,7 +83,10 @@ final class PodcastEpisodeDetailViewModel: PodcastEpisodeDetailView.Model {
           self.progress = 0
         } else {
           try MediaProgress.markAsFinished(for: episodeID)
-          try await Audiobookshelf.shared.progress.markAsFinished(bookID: episodeProgressID)
+          try await SessionManager.shared.markAsFinished(
+            progressID: episodeProgressID,
+            bookID: episodeID
+          )
           isCompleted = true
           self.progress = 1.0
         }

@@ -673,7 +673,7 @@ final class EbookReaderViewModel: EbookReaderView.Model {
 
     do {
       try MediaProgress.markAsFinished(for: bookID)
-      try await audiobookshelf.progress.markAsFinished(bookID: bookID)
+      try await SessionManager.shared.markAsFinished(progressID: bookID, bookID: bookID)
     } catch {
       AppLogger.viewModel.error("Failed to mark ebook as finished: \(error)")
     }

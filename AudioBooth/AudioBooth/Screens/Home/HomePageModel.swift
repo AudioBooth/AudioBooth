@@ -479,7 +479,8 @@ extension HomePageModel {
       let data = try await Audiobookshelf.shared.authentication.authorize()
       try? MediaProgress.syncFromAPI(
         userData: data.user,
-        currentPlayingBookID: PlayerManager.shared.current?.id
+        currentPlayingBookID: PlayerManager.shared.current?.id,
+        pendingFinishBookIDs: SessionManager.shared.pendingFinishBookIDs
       )
       downloadManager.removeCompleted()
       try? Bookmark.syncFromAPI(userData: data.user)

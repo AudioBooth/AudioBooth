@@ -14,10 +14,13 @@ final class NetworkMonitor {
 
   private var periodicRouteCheckTask: Task<Void, Never>?
   private var backgroundRouteCheckTask: Task<Void, Never>?
+  private var reconnectSyncTask: Task<Void, Never>?
 
   private init() {
     monitor.pathUpdateHandler = { [weak self] path in
-      self?.isConnected = path.status == .satisfied
+      let wasConnected = self?.isConnected ?? true
+      let isNowConnected = path.status == .satisfied
+      self?.isConnected = isNowConnected
 
       let previousInterfaceType = self?.interfaceType
       let newInterfaceType: NWInterface.InterfaceType?
@@ -50,8 +53,28 @@ final class NetworkMonitor {
       }
 
       self?.onPathChanged()
+
+      let interfaceChanged =
+        previousInterfaceType != nil && newInterfaceType != nil
+        && previousInterfaceType != newInterfaceType
+      if isNowConnected, !wasConnected || interfaceChanged {
+        self?.onConnectivityRestored()
+      }
     }
     monitor.start(queue: .main)
+  }
+
+  private func onConnectivityRestored() {
+    reconnectSyncTask?.cancel()
+    reconnectSyncTask = Task {
+      try? await Task.sleep(for: .seconds(1))
+      guard !Task.isCancelled, isConnected else { return }
+      await Audiobookshelf.shared.authentication.server?.checkRoutes()
+      guard !Task.isCancelled, isConnected, Audiobookshelf.shared.authentication.isAuthenticated else {
+        return
+      }
+      SessionManager.shared.syncUnsyncedSessions(force: true)
+    }
   }
 
   private func onNetworkInterfaceChanged() {

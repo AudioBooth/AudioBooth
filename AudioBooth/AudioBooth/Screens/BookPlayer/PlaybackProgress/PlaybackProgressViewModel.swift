@@ -151,18 +151,24 @@ final class PlaybackProgressViewModel: PlaybackProgressView.Model {
   override func onProgressChanged(_ progress: Double) {
     guard let player else { return }
 
+    let currentTime: TimeInterval
     if !preferences.showFullBookDuration, let chapter = chapters?.current {
       let duration = chapter.end - chapter.start
-      let currentTime = min(max(chapter.start + (duration * progress), chapter.start + 0.1), chapter.end - 0.1)
-      player.seek(to: currentTime)
-      PlaybackHistory.record(itemID: itemID, action: .seek, position: currentTime)
+      currentTime = min(max(chapter.start + (duration * progress), chapter.start + 0.1), chapter.end - 0.1)
     } else {
-      let currentTime = total * progress
-      player.seek(to: currentTime)
-      PlaybackHistory.record(itemID: itemID, action: .seek, position: currentTime)
+      currentTime = total * progress
     }
 
+    mediaProgress.currentTime = currentTime
     mediaProgress.lastPlayedAt = Date()
+    mediaProgress.lastUpdate = Date()
+    if mediaProgress.duration > 0, mediaProgress.duration.isFinite {
+      mediaProgress.progress = currentTime / mediaProgress.duration
+    }
+    try? mediaProgress.save()
+
+    player.seek(to: currentTime)
+    PlaybackHistory.record(itemID: itemID, action: .seek, position: currentTime)
     updateProgress()
   }
 

@@ -8,6 +8,7 @@ extension UserPreferences {
     "keepOfflineMode",
     "keepOfflineCount",
     "removeDownloadOnCompletion",
+    "autoFinishThreshold",
     "skipForwardInterval",
     "skipBackwardInterval",
     "smartRewindInterval",
