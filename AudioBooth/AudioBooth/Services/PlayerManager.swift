@@ -279,27 +279,41 @@ extension PlayerManager: PlayerManagerProtocol {
     await start(episodeID: episodeID, podcastID: podcastID, autoPlay: false)
   }
 
-  private func start(_ bookID: String, autoPlay: Bool, startTime: TimeInterval? = nil) async {
+  private func start(
+    _ bookID: String,
+    autoPlay: Bool,
+    startTime: TimeInterval? = nil,
+    restartFinished: Bool = false
+  ) async {
     do {
+      var effectiveStartTime = startTime
       if current?.id != bookID {
         if let localBook = try LocalBook.fetch(bookID: bookID) {
           switch destination(for: localBook.mediaType, autoPlay: autoPlay) {
-          case .player: setCurrent(localBook)
+          case .player:
+            if (autoPlay || restartFinished), startTime == nil, restartIfFinished(bookID) {
+              effectiveStartTime = 0
+            }
+            setCurrent(localBook)
           case .reader: return openLocalBookAsEbook(localBook)
           case nil: return
           }
         } else {
           let book = try await Audiobookshelf.shared.books.fetch(id: bookID)
           switch destination(for: book.mediaType, autoPlay: autoPlay) {
-          case .player: setCurrent(book)
+          case .player:
+            if (autoPlay || restartFinished), startTime == nil, restartIfFinished(bookID) {
+              effectiveStartTime = 0
+            }
+            setCurrent(book)
           case .reader: return openRemoteBookAsEbook(book)
           case nil: return
           }
         }
       }
 
-      if let startTime, let player = current as? BookPlayerModel {
-        player.seekToTime(startTime)
+      if let effectiveStartTime, let player = current as? BookPlayerModel {
+        player.seekToTime(effectiveStartTime)
       }
 
       if autoPlay {
@@ -326,14 +340,31 @@ extension PlayerManager: PlayerManagerProtocol {
     return isAudiobook ? .player : nil
   }
 
-  private func start(episodeID: String, podcastID: String, autoPlay: Bool) async {
+  private func start(
+    episodeID: String,
+    podcastID: String,
+    autoPlay: Bool,
+    startTime: TimeInterval? = nil,
+    restartFinished: Bool = false
+  ) async {
+    var effectiveStartTime = startTime
     if current?.id != episodeID {
       if let localEpisode = try? LocalEpisode.fetch(episodeID: episodeID) {
+        if (autoPlay || restartFinished), startTime == nil,
+          restartIfFinished(episodeID, podcastID: podcastID)
+        {
+          effectiveStartTime = 0
+        }
         setCurrent(localEpisode)
       } else {
         do {
           let podcast = try await Audiobookshelf.shared.podcasts.fetch(id: podcastID)
           guard let episode = podcast.media.episodes?.first(where: { $0.id == episodeID }) else { return }
+          if (autoPlay || restartFinished), startTime == nil,
+            restartIfFinished(episodeID, podcastID: podcastID)
+          {
+            effectiveStartTime = 0
+          }
           setCurrent(
             episode: episode,
             podcastID: podcastID,
@@ -346,6 +377,10 @@ extension PlayerManager: PlayerManagerProtocol {
           return
         }
       }
+    }
+
+    if let effectiveStartTime, let player = current as? BookPlayerModel {
+      player.seekToTime(effectiveStartTime)
     }
 
     if autoPlay {
@@ -638,13 +673,16 @@ extension PlayerManager {
   }
 
   private func playItem(_ item: QueueItem, autoPlay: Bool) {
-    restartIfFinished(item.bookID)
-
     Task {
       if let podcastID = item.podcastID {
-        await start(episodeID: item.bookID, podcastID: podcastID, autoPlay: autoPlay)
+        await start(
+          episodeID: item.bookID,
+          podcastID: podcastID,
+          autoPlay: autoPlay,
+          restartFinished: true
+        )
       } else {
-        await start(item.bookID, autoPlay: autoPlay)
+        await start(item.bookID, autoPlay: autoPlay, restartFinished: true)
       }
     }
   }
@@ -665,10 +703,26 @@ extension PlayerManager {
     playItem(item, autoPlay: true)
   }
 
-  private func restartIfFinished(_ bookID: String) {
-    if let mediaProgress = try? MediaProgress.fetch(bookID: bookID), mediaProgress.isFinished {
-      mediaProgress.currentTime = 0
+  @discardableResult
+  func restartIfFinished(_ bookID: String, podcastID: String? = nil) -> Bool {
+    guard let mediaProgress = try? MediaProgress.fetch(bookID: bookID), mediaProgress.isFinished else {
+      return false
     }
+    mediaProgress.restart()
+    let progressID = podcastID.map { "\($0)/\(bookID)" } ?? bookID
+    let duration =
+      mediaProgress.duration.isFinite && mediaProgress.duration > 0
+      ? mediaProgress.duration
+      : nil
+    Task {
+      try? await Audiobookshelf.shared.progress.update(
+        bookID: progressID,
+        currentTime: 0,
+        duration: duration,
+        isFinished: false
+      )
+    }
+    return true
   }
 
   fileprivate func saveQueue() {

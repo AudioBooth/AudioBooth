@@ -83,11 +83,8 @@ final class PodcastDetailsViewModel: PodcastDetailsView.Model {
       return
     }
 
-    if let mediaProgress = try? MediaProgress.fetch(bookID: episode.id), mediaProgress.isFinished {
-      mediaProgress.currentTime = 0
-    }
-
     if let apiEpisode = apiEpisodes.first(where: { $0.id == episode.id }) {
+      let restarted = playerManager.restartIfFinished(episode.id, podcastID: podcastID)
       playerManager.setCurrent(
         episode: apiEpisode,
         podcastID: podcastID,
@@ -95,9 +92,16 @@ final class PodcastDetailsViewModel: PodcastDetailsView.Model {
         podcastAuthor: author,
         coverURL: coverURL
       )
+      if restarted, let currentPlayer = playerManager.current as? BookPlayerModel {
+        currentPlayer.seekToTime(0)
+      }
       playerManager.play()
     } else if let localEpisode = localPodcast?.episodes.first(where: { $0.episodeID == episode.id }) {
+      let restarted = playerManager.restartIfFinished(episode.id, podcastID: podcastID)
       playerManager.setCurrent(localEpisode)
+      if restarted, let currentPlayer = playerManager.current as? BookPlayerModel {
+        currentPlayer.seekToTime(0)
+      }
       playerManager.play()
     }
   }

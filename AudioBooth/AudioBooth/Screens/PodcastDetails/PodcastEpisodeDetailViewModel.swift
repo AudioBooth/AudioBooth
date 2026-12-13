@@ -46,13 +46,15 @@ final class PodcastEpisodeDetailViewModel: PodcastEpisodeDetailView.Model {
       return
     }
 
-    if let mediaProgress = try? MediaProgress.fetch(bookID: episodeID), mediaProgress.isFinished {
-      mediaProgress.currentTime = 0
-    }
-
     if let localEpisode = try? LocalEpisode.fetch(episodeID: episodeID) {
+      let restarted = playerManager.restartIfFinished(episodeID, podcastID: podcastID)
       playerManager.setCurrent(localEpisode)
+      if restarted, let currentPlayer = playerManager.current as? BookPlayerModel {
+        currentPlayer.seekToTime(0)
+      }
+      playerManager.play()
     } else if let apiEpisode {
+      let restarted = playerManager.restartIfFinished(episodeID, podcastID: podcastID)
       playerManager.setCurrent(
         episode: apiEpisode,
         podcastID: podcastID,
@@ -60,8 +62,11 @@ final class PodcastEpisodeDetailViewModel: PodcastEpisodeDetailView.Model {
         podcastAuthor: podcastAuthor,
         coverURL: coverURL
       )
+      if restarted, let currentPlayer = playerManager.current as? BookPlayerModel {
+        currentPlayer.seekToTime(0)
+      }
+      playerManager.play()
     }
-    playerManager.play()
   }
 
   override func onToggleFinished() {

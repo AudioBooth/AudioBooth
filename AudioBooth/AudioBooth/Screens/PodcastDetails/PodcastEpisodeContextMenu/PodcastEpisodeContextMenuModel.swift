@@ -87,13 +87,23 @@ final class PodcastEpisodeContextMenuModel: PodcastEpisodeContextMenu.Model {
   }
 
   override func onPlayTapped() {
-    if let mediaProgress = try? MediaProgress.fetch(bookID: episodeID), mediaProgress.isFinished {
-      mediaProgress.currentTime = 0
+    if playerManager.current?.id == episodeID {
+      playerManager.showFullPlayer()
+      if let currentPlayer = playerManager.current as? BookPlayerModel, !currentPlayer.isPlaying {
+        currentPlayer.onPlayTapped()
+      }
+      return
     }
 
     if let localEpisode = try? LocalEpisode.fetch(episodeID: episodeID) {
+      let restarted = playerManager.restartIfFinished(episodeID, podcastID: podcastID)
       playerManager.setCurrent(localEpisode)
+      if restarted, let currentPlayer = playerManager.current as? BookPlayerModel {
+        currentPlayer.seekToTime(0)
+      }
+      playerManager.play()
     } else if let apiEpisode {
+      let restarted = playerManager.restartIfFinished(episodeID, podcastID: podcastID)
       playerManager.setCurrent(
         episode: apiEpisode,
         podcastID: podcastID,
@@ -101,8 +111,11 @@ final class PodcastEpisodeContextMenuModel: PodcastEpisodeContextMenu.Model {
         podcastAuthor: podcastAuthor,
         coverURL: coverURL
       )
+      if restarted, let currentPlayer = playerManager.current as? BookPlayerModel {
+        currentPlayer.seekToTime(0)
+      }
+      playerManager.play()
     }
-    playerManager.play()
   }
 
   override func onAddToQueueTapped() {

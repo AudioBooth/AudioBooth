@@ -563,31 +563,30 @@ final class BookDetailsViewModel: BookDetailsView.Model {
   }
 
   override func onPlayTapped() {
-    if mediaProgress?.isFinished == true {
-      mediaProgress?.currentTime = 0
+    if playerManager.current?.id == bookID {
+      if let currentPlayer = playerManager.current as? BookPlayerModel {
+        currentPlayer.onTogglePlaybackTapped()
+      }
+      return
     }
 
-    if let book {
-      if playerManager.current?.id == bookID {
-        if let currentPlayer = playerManager.current as? BookPlayerModel {
-          currentPlayer.onTogglePlaybackTapped()
-        }
-      } else {
-        playerManager.setCurrent(book)
-        playerManager.play()
-      }
-    } else if let localBook {
-      if playerManager.current?.id == bookID {
-        if let currentPlayer = playerManager.current as? BookPlayerModel {
-          currentPlayer.onTogglePlaybackTapped()
-        }
-      } else {
-        playerManager.setCurrent(localBook)
-        playerManager.play()
-      }
-    } else {
+    guard book != nil || localBook != nil else {
       Toast(error: "Book not available").show()
+      return
     }
+
+    let restarted = playerManager.restartIfFinished(bookID)
+
+    if let book {
+      playerManager.setCurrent(book)
+    } else if let localBook {
+      playerManager.setCurrent(localBook)
+    }
+
+    if restarted, let currentPlayer = playerManager.current as? BookPlayerModel {
+      currentPlayer.seekToTime(0)
+    }
+    playerManager.play()
   }
 
   override func onReadTapped() {

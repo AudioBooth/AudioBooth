@@ -218,8 +218,39 @@ final class BookPlayerModel: BookPlayer.Model {
       return
     }
 
-    if mediaProgress.remaining <= 1 {
-      return
+    var restartedFromEnd = false
+    var pendingResumeSeek: TimeInterval?
+    if mediaProgress.duration > 0, mediaProgress.duration.isFinite, mediaProgress.remaining <= 1 {
+      restartedFromEnd = true
+      pendingResumeSeek = 0
+      mediaProgress.restart()
+      hasRecordedCompletion = false
+      positionedAt = Date()
+      if let chapters {
+        chapters.currentIndex = chapters.isShuffled ? chapters.chapters.unsortedIndex(for: 0) : 0
+      }
+      if let session = sessionManager.current,
+        session.libraryItemID == (podcastID ?? id),
+        session.episodeID == episodeID
+      {
+        session.currentTime = 0
+        try? session.save()
+      }
+      if sessionManager.current != nil {
+        player?.seek(to: 0)
+      }
+      syncUnfinishedProgress(currentTime: 0)
+    } else if mediaProgress.isFinished {
+      mediaProgress.clearFinished()
+      if mediaProgress.duration > 0, mediaProgress.duration.isFinite {
+        mediaProgress.progress = mediaProgress.currentTime / mediaProgress.duration
+      } else if mediaProgress.currentTime == 0 {
+        mediaProgress.progress = 0
+      }
+      hasRecordedCompletion = false
+      try? mediaProgress.save()
+      pendingResumeSeek = mediaProgress.currentTime
+      syncUnfinishedProgress(currentTime: mediaProgress.currentTime)
     }
 
     isLoading = true
@@ -228,20 +259,38 @@ final class BookPlayerModel: BookPlayer.Model {
       AppLogger.player.warning("Session was closed, recreating and reloading player")
 
       pendingPlay = true
+      if let pendingResumeSeek {
+        pendingSeekTime = pendingResumeSeek
+      }
       Task {
         do {
           try await setupSession(forceTranscode: false)
           AppLogger.player.info("Session recreated successfully")
 
+          guard playerManager.current === self else {
+            isLoading = false
+            pendingPlay = false
+            return
+          }
+
+          let shouldResume = pendingPlay
+          pendingPlay = false
+
           if isPlayerUsingRemoteURL() {
             AppLogger.player.info("Player using remote URLs, reloading with new session")
-            pendingPlay = false
             reloadPlayer()
+          } else if restartedFromEnd {
+            player?.seek(to: 0)
           }
           isLoading = false
-          resumePlayback()
+          if shouldResume {
+            resumePlayback()
+          }
         } catch {
           AppLogger.player.error("Failed to recreate session: \(error)")
+          if pendingResumeSeek != nil {
+            pendingSeekTime = nil
+          }
           isLoading = false
           pendingPlay = false
           guard playerManager.current === self else { return }
@@ -612,7 +661,7 @@ final class BookPlayerModel: BookPlayer.Model {
 }
 
 extension BookPlayerModel {
-  func seekToTime(_ time: TimeInterval) {
+  func seekToTime(_ time: TimeInterval, recordHistory: Bool = true) {
     guard let player else {
       pendingSeekTime = time
       positionedAt = Date()
@@ -621,6 +670,7 @@ extension BookPlayerModel {
       return
     }
 
+    pendingSeekTime = nil
     positionedAt = Date()
     moveProgress(to: time)
 
@@ -629,14 +679,57 @@ extension BookPlayerModel {
     if player.isPlaying, let model = self.playbackProgress as? PlaybackProgressViewModel {
       model.updateProgress()
     }
-    PlaybackHistory.record(itemID: id, action: .seek, position: time)
+    if recordHistory {
+      PlaybackHistory.record(itemID: id, action: .seek, position: time)
+    }
   }
 
   func moveProgress(to time: TimeInterval) {
+    let wasFinished = mediaProgress.isFinished
     mediaProgress.currentTime = time
+
+    if let session = sessionManager.current,
+      session.libraryItemID == (podcastID ?? id),
+      session.episodeID == episodeID
+    {
+      session.currentTime = time
+      try? session.save()
+    }
 
     guard mediaProgress.duration > 0, mediaProgress.duration.isFinite else { return }
     mediaProgress.progress = time / mediaProgress.duration
+
+    if wasFinished, mediaProgress.remaining > 1 {
+      mediaProgress.clearFinished()
+      hasRecordedCompletion = false
+      try? mediaProgress.save()
+      syncUnfinishedProgress(currentTime: time)
+    }
+  }
+
+  private func syncUnfinishedProgress(currentTime: TimeInterval) {
+    let progressID: String
+    if let episodeID, let podcastID {
+      progressID = "\(podcastID)/\(episodeID)"
+    } else {
+      progressID = id
+    }
+    let duration =
+      mediaProgress.duration.isFinite && mediaProgress.duration > 0
+      ? mediaProgress.duration
+      : nil
+    Task {
+      do {
+        try await audiobookshelf.progress.update(
+          bookID: progressID,
+          currentTime: currentTime,
+          duration: duration,
+          isFinished: false
+        )
+      } catch {
+        AppLogger.player.error("Failed to sync unfinished progress: \(error)")
+      }
+    }
   }
 
   func stopPlayer() {
@@ -672,6 +765,7 @@ extension BookPlayerModel {
 
     if let pendingSeekTime {
       moveProgress(to: pendingSeekTime)
+      sessionManager.current?.currentTime = pendingSeekTime
       self.pendingSeekTime = nil
       AppLogger.player.info("Using pending seek time: \(pendingSeekTime)s")
     }
@@ -896,7 +990,10 @@ extension BookPlayerModel {
       podcastID: podcastID,
       chapters: resolvedChapters,
       mediaProgress: mediaProgress,
-      player: player
+      player: player,
+      onSeek: { [weak self] time in
+        self?.seekToTime(time, recordHistory: false)
+      }
     )
 
     timer = TimerPickerSheetViewModel(itemID: id, player: player, chapters: chapters, speed: speed)
@@ -905,7 +1002,10 @@ extension BookPlayerModel {
       playbackProgress.configure(
         player: player,
         chapters: chapters,
-        speed: speed
+        speed: speed,
+        onSeek: { [weak self] time in
+          self?.seekToTime(time)
+        }
       )
     }
 
@@ -1406,8 +1506,13 @@ extension BookPlayerModel {
         mediaProgress.lastPlayedAt = Date()
         mediaProgress.lastUpdate = Date()
         mediaProgress.playbackSpeed = speed.value
-        if mediaProgress.duration > 0 {
+        if mediaProgress.duration > 0, mediaProgress.duration.isFinite {
           mediaProgress.progress = mediaProgress.currentTime / mediaProgress.duration
+          if mediaProgress.isFinished, mediaProgress.remaining > 1 {
+            mediaProgress.clearFinished()
+            hasRecordedCompletion = false
+            syncUnfinishedProgress(currentTime: mediaProgress.currentTime)
+          }
         }
         updateNarrationProgress()
         try mediaProgress.save()

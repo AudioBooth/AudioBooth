@@ -154,7 +154,7 @@ extension MediaProgress {
     duration = resolvedDuration
     startedAt = remoteStartedAt
 
-    if finishedAt == nil {
+    if isFinished, finishedAt == nil {
       finishedAt = remoteFinishedAt
     }
 
@@ -203,6 +203,8 @@ extension MediaProgress {
       MediaProgress.cache[bookID] = progress
     } else if let progress = ebookProgress {
       MediaProgress.cache[bookID] = progress
+    } else {
+      MediaProgress.cache.removeValue(forKey: bookID)
     }
   }
 
@@ -211,6 +213,22 @@ extension MediaProgress {
     context.delete(self)
     try? context.save()
     MediaProgress.cache.removeValue(forKey: self.bookID)
+  }
+
+  public func clearFinished() {
+    guard isFinished else { return }
+    isFinished = false
+    finishedAt = nil
+    lastUpdate = Date()
+  }
+
+  public func restart() {
+    currentTime = 0
+    progress = 0
+    isFinished = false
+    finishedAt = nil
+    lastUpdate = Date()
+    try? save()
   }
 
   public func reset() {
@@ -359,6 +377,8 @@ extension MediaProgress {
         cache[bookID] = item.progress
       } else if let progress = item.ebookProgress {
         cache[bookID] = progress
+      } else {
+        cache.removeValue(forKey: bookID)
       }
     }
 

@@ -7,6 +7,7 @@ final class PlaybackProgressViewModel: PlaybackProgressView.Model {
   private var player: AudioPlayer?
   private var chapters: ChapterPickerSheet.Model?
   private var speed: FloatPickerSheet.Model?
+  private var onSeek: ((TimeInterval) -> Void)?
   private let preferences = UserPreferences.shared
   private var cancellables = Set<AnyCancellable>()
   private var lastBackgroundUpdate = Date.distantPast
@@ -55,11 +56,13 @@ final class PlaybackProgressViewModel: PlaybackProgressView.Model {
   func configure(
     player: AudioPlayer?,
     chapters: ChapterPickerSheet.Model?,
-    speed: FloatPickerSheet.Model
+    speed: FloatPickerSheet.Model,
+    onSeek: ((TimeInterval) -> Void)? = nil
   ) {
     self.player = player
     self.chapters = chapters
     self.speed = speed
+    self.onSeek = onSeek
     updateProgress()
   }
 
@@ -151,13 +154,17 @@ final class PlaybackProgressViewModel: PlaybackProgressView.Model {
   override func onProgressChanged(_ progress: Double) {
     guard let player else { return }
 
+    let currentTime: TimeInterval
     if !preferences.showFullBookDuration, let chapter = chapters?.current {
       let duration = chapter.end - chapter.start
-      let currentTime = min(max(chapter.start + (duration * progress), chapter.start + 0.1), chapter.end - 0.1)
-      player.seek(to: currentTime)
-      PlaybackHistory.record(itemID: itemID, action: .seek, position: currentTime)
+      currentTime = min(max(chapter.start + (duration * progress), chapter.start + 0.1), chapter.end - 0.1)
     } else {
-      let currentTime = total * progress
+      currentTime = total * progress
+    }
+
+    if let onSeek {
+      onSeek(currentTime)
+    } else {
       player.seek(to: currentTime)
       PlaybackHistory.record(itemID: itemID, action: .seek, position: currentTime)
     }

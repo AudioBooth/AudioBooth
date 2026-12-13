@@ -9,18 +9,21 @@ final class ChapterPickerSheetViewModel: ChapterPickerSheet.Model {
 
   private let mediaProgress: MediaProgress
   private let playerManager = PlayerManager.shared
+  private let onSeek: ((TimeInterval) -> Void)?
 
   init(
     itemID: String,
     podcastID: String?,
     chapters: [Models.Chapter],
     mediaProgress: MediaProgress,
-    player: AudioPlayer
+    player: AudioPlayer,
+    onSeek: ((TimeInterval) -> Void)? = nil
   ) {
     self.itemID = itemID
     self.podcastID = podcastID
     self.mediaProgress = mediaProgress
     self.player = player
+    self.onSeek = onSeek
 
     let convertedChapters = chapters.map { chapterInfo in
       ChapterPickerSheet.Model.Chapter(
@@ -112,11 +115,11 @@ final class ChapterPickerSheetViewModel: ChapterPickerSheet.Model {
       let previousChapter = chapters[currentIndex - 1]
       currentIndex -= 1
       let seekTime = previousChapter.start + 0.1
-      player.seek(to: seekTime)
+      seek(to: seekTime)
       record(chapter: previousChapter, position: seekTime)
     } else {
       let seekTime = currentChapter.start + 0.1
-      player.seek(to: seekTime)
+      seek(to: seekTime)
       record(chapter: currentChapter, position: seekTime)
     }
     mediaProgress.lastPlayedAt = Date()
@@ -132,7 +135,7 @@ final class ChapterPickerSheetViewModel: ChapterPickerSheet.Model {
     currentIndex += 1
     let nextChapter = chapters[currentIndex]
     let seekTime = nextChapter.start + 0.1
-    player.seek(to: seekTime)
+    seek(to: seekTime)
     record(chapter: nextChapter, position: seekTime)
     mediaProgress.lastPlayedAt = Date()
   }
@@ -141,9 +144,17 @@ final class ChapterPickerSheetViewModel: ChapterPickerSheet.Model {
     let chapter = chapters[index]
     currentIndex = index
     let seekTime = chapter.start + 0.1
-    player.seek(to: seekTime)
+    seek(to: seekTime)
     record(chapter: chapter, position: seekTime)
     mediaProgress.lastPlayedAt = Date()
+  }
+
+  private func seek(to time: TimeInterval) {
+    if let onSeek {
+      onSeek(time)
+    } else {
+      player.seek(to: time)
+    }
   }
 
   private func record(chapter: Chapter, position: TimeInterval) {
