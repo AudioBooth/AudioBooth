@@ -218,8 +218,8 @@ final class BookPlayerModel: BookPlayer.Model {
       return
     }
 
-    if mediaProgress.remaining <= 1 {
-      return
+    if mediaProgress.duration > 0, mediaProgress.remaining <= 1 {
+      seekToTime(0)
     }
 
     isLoading = true
@@ -1401,6 +1401,12 @@ extension BookPlayerModel {
           let timeListened = Date().timeIntervalSince(lastTime)
           sessionManager.current?.pendingListeningTime += timeListened
           lastPlaybackAt = Date()
+        }
+
+        if mediaProgress.isFinished, mediaProgress.remaining > 60 {
+          mediaProgress.isFinished = false
+          mediaProgress.finishedAt = nil
+          hasRecordedCompletion = false
         }
 
         mediaProgress.lastPlayedAt = Date()

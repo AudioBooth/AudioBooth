@@ -341,6 +341,8 @@ extension SessionManager {
     } else {
       current = nil
 
+      guard session.pendingListeningTime > 0 || session.timeListening > 0 else { return }
+
       do {
         try await uploadLocalSession(session)
         AppLogger.session.info(
@@ -439,7 +441,11 @@ extension SessionManager {
     }
   }
 
-  func syncUnsyncedSessions() {
+  func syncUnsyncedSessions(resetBackoff: Bool = false) {
+    if resetBackoff {
+      unsyncedSyncDelay = 0
+    }
+
     guard unsyncedSyncTask == nil else {
       AppLogger.session.debug("Unsynced session sync already in progress")
       return

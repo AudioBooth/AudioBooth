@@ -203,6 +203,8 @@ extension MediaProgress {
       MediaProgress.cache[bookID] = progress
     } else if let progress = ebookProgress {
       MediaProgress.cache[bookID] = progress
+    } else {
+      MediaProgress.cache.removeValue(forKey: bookID)
     }
   }
 

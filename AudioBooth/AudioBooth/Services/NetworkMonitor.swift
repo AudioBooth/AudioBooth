@@ -74,8 +74,14 @@ final class NetworkMonitor {
         try? await Task.sleep(for: .seconds(1))
         guard !Task.isCancelled else { return }
         await Audiobookshelf.shared.authentication.server?.checkRoutes()
+        syncUnsyncedSessions()
       }
     }
+  }
+
+  private func syncUnsyncedSessions() {
+    guard isConnected, Audiobookshelf.shared.authentication.isAuthenticated else { return }
+    SessionManager.shared.syncUnsyncedSessions(resetBackoff: true)
   }
 
   func startPeriodicRouteChecks() {
@@ -85,6 +91,7 @@ final class NetworkMonitor {
       try? await Task.sleep(for: .seconds(1))
       guard !Task.isCancelled else { return }
       await Audiobookshelf.shared.authentication.server?.checkRoutes()
+      syncUnsyncedSessions()
       while !Task.isCancelled {
         try? await Task.sleep(for: delay)
         guard !Task.isCancelled, let server = Audiobookshelf.shared.authentication.server else { continue }
