@@ -1,16 +1,20 @@
 import Foundation
 
-public final class ProgressService {
+public final class ProgressService: Sendable {
   private let audiobookshelf: Audiobookshelf
 
   init(audiobookshelf: Audiobookshelf) {
     self.audiobookshelf = audiobookshelf
   }
 
-  public func fetch(bookID: String) async throws -> User.MediaProgress? {
+  public func fetch(
+    bookID: String,
+    timeout: TimeInterval? = nil
+  ) async throws -> User.MediaProgress? {
     let request = NetworkRequest<User.MediaProgress>(
       path: "/api/me/progress/\(bookID)",
-      method: .get
+      method: .get,
+      timeout: timeout
     )
 
     do {

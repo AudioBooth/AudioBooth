@@ -123,4 +123,12 @@ extension PlaybackSession {
     try? context.save()
   }
 
+  public func delete() throws {
+    let context = ModelContextProvider.shared.context
+    if let existing = try PlaybackSession.fetch(id: self.id) {
+      context.delete(existing)
+      try? context.save()
+    }
+  }
+
 }

@@ -2,7 +2,7 @@ import Foundation
 import Logging
 import UIKit
 
-public final class SessionService {
+public final class SessionService: Sendable {
   private let audiobookshelf: Audiobookshelf
 
   public enum SessionType {

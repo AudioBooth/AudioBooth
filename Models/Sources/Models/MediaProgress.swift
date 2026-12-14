@@ -203,6 +203,8 @@ extension MediaProgress {
       MediaProgress.cache[bookID] = progress
     } else if let progress = ebookProgress {
       MediaProgress.cache[bookID] = progress
+    } else {
+      MediaProgress.cache.removeValue(forKey: bookID)
     }
   }
 
@@ -241,7 +243,9 @@ extension MediaProgress {
       let newProgress = MediaProgress(
         bookID: bookID,
         id: nil,
-        duration: duration
+        lastPlayedAt: .distantPast,
+        duration: duration,
+        lastUpdate: .distantPast
       )
       try newProgress.save()
       return newProgress

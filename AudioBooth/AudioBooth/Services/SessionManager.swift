@@ -26,6 +26,8 @@ final class SessionManager {
   private var lastSyncAt = Date()
   private var inactivityTask: Task<Void, Never>?
   private var unsyncedSyncTask: Task<Void, Never>?
+  private var activeRefresh: (token: UUID, targetID: String, task: Task<Void, Never>)?
+  private var lastRefreshAttempt: (targetID: String, date: Date)?
   private var lastUnsyncedSyncAt = Date.distantPast
   private var unsyncedSyncDelay: TimeInterval = 0
   private var cancellables = Set<AnyCancellable>()
@@ -65,7 +67,8 @@ extension SessionManager {
     item: (any PlayableItem)?,
     mediaProgress: MediaProgress,
     forceTranscode: Bool,
-    forceRemote: Bool = false
+    forceRemote: Bool = false,
+    refreshRemoteProgress: Bool = true
   ) async throws -> any PlayableItem {
     let isSameItem = current?.libraryItemID == itemID && current?.episodeID == episodeID
 
@@ -97,6 +100,18 @@ extension SessionManager {
     }
 
     if let item, item.isDownloaded, !forceRemote {
+      if refreshRemoteProgress, NetworkMonitor.shared.isConnected {
+        await refreshProgressBeforePlayback(
+          itemID: itemID,
+          episodeID: episodeID,
+          mediaProgress: mediaProgress,
+          timeout: 3
+        )
+        guard PlayerManager.shared.current?.id == (episodeID ?? itemID) else {
+          throw CancellationError()
+        }
+      }
+
       startLocalSession(
         libraryItemID: itemID,
         episodeID: episodeID,
@@ -104,7 +119,6 @@ extension SessionManager {
         mediaProgress: mediaProgress
       )
       AppLogger.session.info("Created local session for offline stats tracking")
-      refreshProgress(itemID: itemID, episodeID: episodeID)
       return item
     }
 
@@ -132,12 +146,32 @@ extension SessionManager {
   ) async throws -> (session: Session, updatedItem: any PlayableItem) {
     AppLogger.session.info("Fetching session from server...")
 
-    let audiobookshelfSession = try await audiobookshelf.sessions.start(
+    let progressID = episodeID.map { "\(itemID)/\($0)" } ?? itemID
+    let sessionTimeout: TimeInterval = item == nil ? 30 : 10
+    let sessionService = audiobookshelf.sessions
+    let progressService = audiobookshelf.progress
+    async let sessionTask = sessionService.start(
       itemID: itemID,
       episodeID: episodeID,
       forceTranscode: forceTranscode,
-      timeout: item == nil ? 30 : 10
+      timeout: sessionTimeout
     )
+    async let progressTask: Result<User.MediaProgress?, Error> = {
+      do {
+        return .success(
+          try await Self.fetchProgress(
+            using: progressService,
+            progressID: progressID,
+            timeout: 3
+          )
+        )
+      } catch {
+        return .failure(error)
+      }
+    }()
+
+    let audiobookshelfSession = try await sessionTask
+    let progressResult = await progressTask
 
     guard PlayerManager.shared.current?.id == (episodeID ?? itemID) else {
       throw CancellationError()
@@ -204,11 +238,41 @@ extension SessionManager {
       AppLogger.session.debug("Created new item from session")
     }
 
-    if audiobookshelfSession.currentTime > mediaProgress.currentTime {
-      AppLogger.session.info(
-        "Using server currentTime for cross-device sync: \(audiobookshelfSession.currentTime)s (local was: \(mediaProgress.currentTime)s)"
-      )
-      mediaProgress.currentTime = audiobookshelfSession.currentTime
+    switch progressResult {
+    case .success(let apiProgress?):
+      let previousTime = mediaProgress.currentTime
+      mediaProgress.update(from: apiProgress)
+      try? mediaProgress.save()
+      if mediaProgress.currentTime != previousTime {
+        AppLogger.session.info(
+          "Updated progress from server on remote session start: \(mediaProgress.currentTime)s (local was: \(previousTime)s)"
+        )
+      }
+    case .success(nil):
+      let hasUnsyncedSession =
+        (try? PlaybackSession.fetchUnsynced())?.contains {
+          $0.libraryItemID == itemID && $0.episodeID == episodeID
+        } ?? false
+      if audiobookshelfSession.currentTime == 0, mediaProgress.id != nil, !hasUnsyncedSession {
+        AppLogger.session.info(
+          "Server progress was reset, resetting local progress (was: \(mediaProgress.currentTime)s)"
+        )
+        mediaProgress.id = nil
+        mediaProgress.currentTime = 0
+        mediaProgress.progress = 0
+        mediaProgress.isFinished = false
+        mediaProgress.finishedAt = nil
+        mediaProgress.lastUpdate = Date()
+        try? mediaProgress.save()
+      }
+    case .failure(let error):
+      AppLogger.session.debug("Failed to fetch progress during remote session start: \(error)")
+      if audiobookshelfSession.currentTime > mediaProgress.currentTime {
+        AppLogger.session.info(
+          "Using server currentTime for cross-device sync: \(audiobookshelfSession.currentTime)s (local was: \(mediaProgress.currentTime)s)"
+        )
+        mediaProgress.currentTime = audiobookshelfSession.currentTime
+      }
     }
 
     let playbackSession = PlaybackSession(
@@ -234,19 +298,145 @@ extension SessionManager {
     return (session, updatedItem)
   }
 
+  func hasActiveRefresh(for targetID: String) -> Bool {
+    activeRefresh?.targetID == targetID
+  }
+
+  func refreshProgressBeforePlayback(
+    itemID: String,
+    episodeID: String? = nil,
+    mediaProgress: MediaProgress,
+    timeout: TimeInterval = 3
+  ) async {
+    let targetID = episodeID ?? itemID
+    if let activeRefresh, activeRefresh.targetID == targetID {
+      await activeRefresh.task.value
+      return
+    }
+
+    if let lastRefreshAttempt,
+      lastRefreshAttempt.targetID == targetID,
+      Date().timeIntervalSince(lastRefreshAttempt.date) < 5
+    {
+      return
+    }
+
+    guard NetworkMonitor.shared.isConnected else { return }
+
+    await refreshProgressAsync(
+      itemID: itemID,
+      episodeID: episodeID,
+      mediaProgress: mediaProgress,
+      timeout: timeout
+    )
+  }
+
   private func refreshProgress(itemID: String, episodeID: String? = nil) {
-    Task {
-      do {
-        let progressID = episodeID.map { "\(itemID)/\($0)" } ?? itemID
-        guard
-          let apiProgress = try await audiobookshelf.progress.fetch(bookID: progressID),
-          let mediaProgress = try MediaProgress.fetch(bookID: episodeID ?? itemID)
-        else { return }
-        mediaProgress.update(from: apiProgress)
-        try mediaProgress.save()
-      } catch {
-        AppLogger.session.debug("Failed to refresh progress: \(error)")
+    let targetID = episodeID ?? itemID
+    let token = UUID()
+    activeRefresh?.task.cancel()
+    let task = Task {
+      defer {
+        if self.activeRefresh?.token == token {
+          self.activeRefresh = nil
+        }
       }
+      await refreshProgressAsync(itemID: itemID, episodeID: episodeID, timeout: 3)
+    }
+    activeRefresh = (token: token, targetID: targetID, task: task)
+  }
+
+  private nonisolated static func fetchProgress(
+    using progressService: ProgressService,
+    progressID: String,
+    timeout: TimeInterval?
+  ) async throws -> User.MediaProgress? {
+    guard let timeout else {
+      return try await progressService.fetch(bookID: progressID)
+    }
+
+    return try await withThrowingTaskGroup(of: User.MediaProgress?.self) { group in
+      group.addTask {
+        try await progressService.fetch(bookID: progressID, timeout: timeout)
+      }
+      group.addTask {
+        try await Task.sleep(for: .seconds(timeout))
+        throw URLError(.timedOut)
+      }
+      defer { group.cancelAll() }
+      return try await group.next() ?? nil
+    }
+  }
+
+  private func refreshProgressAsync(
+    itemID: String,
+    episodeID: String? = nil,
+    mediaProgress: MediaProgress? = nil,
+    timeout: TimeInterval? = nil
+  ) async {
+    let targetID = episodeID ?? itemID
+    do {
+      let progressID = episodeID.map { "\(itemID)/\($0)" } ?? itemID
+      let apiProgress = try await Self.fetchProgress(
+        using: audiobookshelf.progress,
+        progressID: progressID,
+        timeout: timeout
+      )
+      lastRefreshAttempt = (targetID: targetID, date: Date())
+      guard
+        let targetProgress = try mediaProgress ?? MediaProgress.fetch(bookID: episodeID ?? itemID)
+      else { return }
+
+      if let apiProgress {
+        targetProgress.update(from: apiProgress)
+        try targetProgress.save()
+
+        if let current,
+          current.libraryItemID == itemID,
+          current.episodeID == episodeID,
+          current.pendingListeningTime == 0
+        {
+          current.currentTime = targetProgress.currentTime
+          if current.timeListening == 0 {
+            current.startTime = targetProgress.currentTime
+          }
+        }
+      } else {
+        let hasUnsyncedSession =
+          (try? PlaybackSession.fetchUnsynced())?.contains {
+            $0.libraryItemID == itemID && $0.episodeID == episodeID
+          } ?? false
+        let hasPendingCurrentSession =
+          current?.libraryItemID == itemID
+          && current?.episodeID == episodeID
+          && (current?.pendingListeningTime ?? 0) > 0
+
+        if targetProgress.id != nil, !hasUnsyncedSession, !hasPendingCurrentSession {
+          AppLogger.session.info(
+            "Server progress was reset, resetting local progress (was: \(targetProgress.currentTime)s)"
+          )
+          targetProgress.id = nil
+          targetProgress.currentTime = 0
+          targetProgress.progress = 0
+          targetProgress.isFinished = false
+          targetProgress.finishedAt = nil
+          targetProgress.lastUpdate = Date()
+          try targetProgress.save()
+
+          if let current,
+            current.libraryItemID == itemID,
+            current.episodeID == episodeID,
+            current.pendingListeningTime == 0
+          {
+            current.currentTime = 0
+            if current.timeListening == 0 {
+              current.startTime = 0
+            }
+          }
+        }
+      }
+    } catch {
+      AppLogger.session.debug("Failed to refresh progress: \(error)")
     }
   }
 
@@ -279,9 +469,9 @@ extension SessionManager {
       return
     }
 
-    try session.save()
-
     if session.isRemote {
+      try session.save()
+
       if session.pendingListeningTime > 0 {
         do {
           try await uploadRemoteProgress(session)
@@ -340,6 +530,18 @@ extension SessionManager {
       current = nil
     } else {
       current = nil
+
+      guard session.pendingListeningTime > 0 else {
+        if session.timeListening == 0 {
+          try? session.delete()
+        }
+        AppLogger.session.debug(
+          "Skipping local session upload with no listening time: \(session.id)"
+        )
+        return
+      }
+
+      try session.save()
 
       do {
         try await uploadLocalSession(session)

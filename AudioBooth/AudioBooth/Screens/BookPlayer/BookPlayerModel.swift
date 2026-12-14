@@ -218,25 +218,34 @@ final class BookPlayerModel: BookPlayer.Model {
       return
     }
 
-    if mediaProgress.remaining <= 1 {
-      return
-    }
-
-    isLoading = true
-
     if sessionManager.current == nil {
       AppLogger.player.warning("Session was closed, recreating and reloading player")
 
+      isLoading = true
       pendingPlay = true
       Task {
         do {
           try await setupSession(forceTranscode: false)
           AppLogger.player.info("Session recreated successfully")
 
+          guard pendingPlay, playerManager.current === self else {
+            isLoading = false
+            pendingPlay = false
+            return
+          }
+
+          if mediaProgress.remaining <= 1 {
+            isLoading = false
+            pendingPlay = false
+            return
+          }
+
           if isPlayerUsingRemoteURL() {
             AppLogger.player.info("Player using remote URLs, reloading with new session")
             pendingPlay = false
             reloadPlayer()
+          } else if let player, !player.isPositioned(at: mediaProgress.currentTime) {
+            player.seek(to: mediaProgress.currentTime)
           }
           isLoading = false
           resumePlayback()
@@ -251,6 +260,47 @@ final class BookPlayerModel: BookPlayer.Model {
       return
     }
 
+    if let current = sessionManager.current,
+      !isCasting,
+      (!current.isRemote && current.pendingListeningTime == 0)
+        || sessionManager.hasActiveRefresh(for: id)
+    {
+      isLoading = true
+      pendingPlay = true
+      Task {
+        await sessionManager.refreshProgressBeforePlayback(
+          itemID: podcastID ?? id,
+          episodeID: episodeID,
+          mediaProgress: mediaProgress,
+          timeout: 3
+        )
+
+        guard pendingPlay, playerManager.current === self else {
+          isLoading = false
+          pendingPlay = false
+          return
+        }
+
+        if mediaProgress.remaining <= 1 {
+          isLoading = false
+          pendingPlay = false
+          return
+        }
+
+        if let player, !player.isPositioned(at: mediaProgress.currentTime) {
+          player.seek(to: mediaProgress.currentTime)
+        }
+        isLoading = false
+        resumePlayback()
+      }
+      return
+    }
+
+    if mediaProgress.remaining <= 1 {
+      return
+    }
+
+    isLoading = true
     resumePlayback()
   }
 
@@ -660,14 +710,18 @@ extension BookPlayerModel {
 extension BookPlayerModel {
   private var isCasting: Bool { CastPlaybackController.isConnected }
 
-  private func setupSession(forceTranscode: Bool) async throws {
+  private func setupSession(
+    forceTranscode: Bool,
+    refreshRemoteProgress: Bool = true
+  ) async throws {
     item = try await sessionManager.ensureSession(
       itemID: podcastID ?? id,
       episodeID: episodeID,
       item: item,
       mediaProgress: mediaProgress,
       forceTranscode: forceTranscode,
-      forceRemote: isCasting
+      forceRemote: isCasting,
+      refreshRemoteProgress: refreshRemoteProgress
     )
 
     if let pendingSeekTime {
@@ -1270,7 +1324,7 @@ extension BookPlayerModel {
 
     if updatedItem.isDownloaded, !isCasting, isPlayerUsingRemoteURL() {
       AppLogger.player.info("Download completed, refreshing player to use local files")
-      try? await setupSession(forceTranscode: false)
+      try? await setupSession(forceTranscode: false, refreshRemoteProgress: false)
       reloadPlayer()
     }
   }
@@ -1385,7 +1439,7 @@ extension BookPlayerModel {
           AppLogger.player.warning("Playback active with no session - recreating session")
           Task {
             do {
-              try await setupSession(forceTranscode: false)
+              try await setupSession(forceTranscode: false, refreshRemoteProgress: false)
               if let player, isPlayerUsingRemoteURL() {
                 moveProgress(to: player.time)
                 reloadPlayer()
