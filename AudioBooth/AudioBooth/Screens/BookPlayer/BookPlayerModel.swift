@@ -219,6 +219,7 @@ final class BookPlayerModel: BookPlayer.Model {
     }
 
     if mediaProgress.duration > 0, mediaProgress.remaining <= 1 {
+      guard !hasRecordedCompletion else { return }
       seekToTime(0)
     }
 
