@@ -178,6 +178,12 @@ final class NetworkService: @unchecked Sendable {
   ]
 
   func send<T: Decodable>(_ request: NetworkRequest<T>) async throws -> NetworkResponse<T> {
+    if baseURL == nil, let server, let timeout = request.timeout, timeout > 10,
+      await server.activeURL.routeKind <= .lan
+    {
+      await server.checkRoutes()
+    }
+
     let initialRoute = await server?.activeURL
 
     do {

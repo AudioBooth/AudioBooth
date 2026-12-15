@@ -169,7 +169,8 @@ public final class LibrariesService: ObservableObject {
 
     let request = NetworkRequest<[Personalized.Section]>(
       path: "/api/libraries/\(library.id)/personalized",
-      method: .get
+      method: .get,
+      timeout: 30
     )
 
     do {

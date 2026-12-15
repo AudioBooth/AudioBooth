@@ -448,7 +448,8 @@ public final class AuthenticationService: ObservableObject {
     let request = NetworkRequest<Authorize>(
       path: "/api/authorize",
       method: .post,
-      body: nil
+      body: nil,
+      timeout: 30
     )
 
     do {
@@ -512,7 +513,8 @@ public final class AuthenticationService: ObservableObject {
 
     let request = NetworkRequest<ListeningStats>(
       path: "/api/me/listening-stats",
-      method: .get
+      method: .get,
+      timeout: 30
     )
 
     do {

@@ -50,7 +50,8 @@ public final class PodcastsService {
     let request = NetworkRequest<Page<Podcast>>(
       path: "/api/libraries/\(library.id)/items",
       method: .get,
-      query: query
+      query: query,
+      timeout: 30
     )
 
     let response = try await networkService.send(request)

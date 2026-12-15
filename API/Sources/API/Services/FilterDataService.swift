@@ -111,7 +111,8 @@ public final class FilterDataService {
     let request = NetworkRequest<Response>(
       path: "/api/libraries/\(library.id)",
       method: .get,
-      query: ["include": "filterdata"]
+      query: ["include": "filterdata"],
+      timeout: 30
     )
 
     do {

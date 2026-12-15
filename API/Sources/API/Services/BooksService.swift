@@ -54,7 +54,8 @@ public final class BooksService {
     let request = NetworkRequest<Page<Book>>(
       path: "/api/libraries/\(library)/items",
       method: .get,
-      query: query
+      query: query,
+      timeout: 30
     )
 
     let response = try await networkService.send(request)

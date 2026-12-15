@@ -118,14 +118,17 @@ extension Server {
     let task = Task { [routes, customHeaders] in
       let current = activeURL
       for route in routes {
-        let status = try? await NetworkDiscoveryService().fetchServerStatus(
+        let response = try? await NetworkDiscoveryService().fetchServerStatus(
           serverURL: route,
           headers: customHeaders,
           timeout: route.routeProbeTimeout
         )
-        guard status != nil else { continue }
+        guard response != nil else { continue }
         if activeURL == current {
           activate(route)
+          if status == .connectionError {
+            status = .connected
+          }
         }
         return
       }
