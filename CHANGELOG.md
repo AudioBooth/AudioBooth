@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Get Now Playing shortcut - A new Shortcuts action returns the title, author, and current chapter of what is loaded in the player
 
 ### Changed
+- VoiceOver - Adjust the playback position and equalizer bands, open the player from the mini player, and hear labels on more buttons (thanks @math65)
 - Apple Watch player on return - The player now opens automatically when you return to the watch app during playback
 - Reset appearance - Resetting the appearance settings now asks for confirmation first
 - Apple Watch player - Now shows the current chapter title, and Now Playing shows the chapter's progress

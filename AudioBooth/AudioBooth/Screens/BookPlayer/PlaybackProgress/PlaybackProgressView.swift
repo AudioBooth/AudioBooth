@@ -102,6 +102,10 @@ struct PlaybackProgressView: View {
         )
       }
       .frame(height: 16)
+      .accessibilityElement()
+      .accessibilityLabel("Position")
+      .accessibilityValue("\(spokenTime(model.current)) of \(spokenTime(model.current + model.remaining))")
+      .accessibilityAdjustableAction(seek)
 
       HStack {
         Text(formatCurrentTime(model.current))
@@ -138,6 +142,17 @@ struct PlaybackProgressView: View {
 
   private func formatCurrentTime(_ duration: TimeInterval) -> String {
     Duration.seconds(duration).formatted(.time(pattern: .hourMinuteSecond))
+  }
+
+  private func spokenTime(_ duration: TimeInterval) -> String {
+    Duration.seconds(duration).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
+  }
+
+  private func seek(_ direction: AccessibilityAdjustmentDirection) {
+    let step = max(15 / max(model.current + model.remaining, 1), 0.01)
+    let progress = max(0, model.progress + (direction == .increment ? step : -step))
+    guard progress < 1 else { return }
+    model.onProgressChanged(progress)
   }
 
   private var supplementary: (progress: Double, elapsed: TimeInterval, remaining: TimeInterval)? {

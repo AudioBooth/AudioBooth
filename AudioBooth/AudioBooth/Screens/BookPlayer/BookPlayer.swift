@@ -47,6 +47,7 @@ struct BookPlayer: View {
             }
           }
           .frame(width: proxy.size.width, height: proxy.size.height)
+          .accessibilityHidden(model.isLocked)
         }
 
         if model.isLocked {

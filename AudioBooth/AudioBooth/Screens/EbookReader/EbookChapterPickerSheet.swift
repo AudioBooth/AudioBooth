@@ -62,10 +62,11 @@ struct EbookChapterPickerSheet: View {
       .toolbar {
         if model.hasSubchapters {
           ToolbarItem(placement: .topBarLeading) {
-            Button {
+            Button(
+              model.showSubchapters ? "Hide Subchapters" : "Show Subchapters",
+              systemImage: model.showSubchapters ? "list.bullet.indent" : "list.bullet"
+            ) {
               model.showSubchapters.toggle()
-            } label: {
-              Image(systemName: model.showSubchapters ? "list.bullet.indent" : "list.bullet")
             }
             .tint(.primary)
           }

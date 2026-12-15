@@ -316,6 +316,7 @@ struct CollectionDetailPage: View {
           .foregroundStyle(Color.accentColor)
       }
       .buttonStyle(.plain)
+      .accessibilityLabel("Play")
     }
     .contentShape(.rect)
     .overlay {

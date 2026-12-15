@@ -99,6 +99,10 @@ struct HomePage: View {
             .tint(.primary)
             .frame(width: 44, height: 44)
             .glassEffect()
+            .accessibilityLabel("Daily Listening Goal")
+            .accessibilityValue(
+              "\(spokenMinutes(dailyGoal.current)) of \(spokenMinutes(Double(dailyGoal.goal) * 60))"
+            )
           }
           .sharedBackgroundVisibility(.hidden)
         }
@@ -175,6 +179,10 @@ struct HomePage: View {
     .refreshable {
       await model.refresh()
     }
+  }
+
+  private func spokenMinutes(_ seconds: TimeInterval) -> String {
+    Duration.seconds(seconds).formatted(.units(allowed: [.minutes], width: .wide))
   }
 
   private var emptyState: some View {

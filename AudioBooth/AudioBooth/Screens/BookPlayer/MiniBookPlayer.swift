@@ -95,11 +95,15 @@ struct MiniBookPlayer: View, Equatable {
         .fontWeight(.medium)
         .accessibilityLabel(player.playbackProgress.totalTimeRemaining.accessibilityTimeRemaining)
     }
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isButton)
+    .accessibilityAction { playerManager.showFullPlayer() }
   }
 
   private var cover: some View {
     Cover(url: player.coverURL)
       .zoomTransitionSource(id: "player", in: namespace)
+      .accessibilityHidden(true)
   }
 
   private var playbackControls: some View {
@@ -265,6 +269,9 @@ struct LegacyMiniBookPlayer: View {
           .fontWeight(.medium)
           .accessibilityLabel(player.playbackProgress.totalTimeRemaining.accessibilityTimeRemaining)
       }
+      .accessibilityElement(children: .combine)
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction { playerManager.showFullPlayer() }
 
       Spacer()
 
@@ -291,6 +298,7 @@ struct LegacyMiniBookPlayer: View {
         }
         .disabled(player.isLoading)
         .buttonStyle(.borderless)
+        .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
 
         if player.hasEbook {
           Button(action: player.onReadTapped) {
@@ -311,6 +319,7 @@ struct LegacyMiniBookPlayer: View {
               .foregroundColor(.secondary)
           }
           .buttonStyle(.borderless)
+          .accessibilityLabel("Queue")
         }
       }
     }
@@ -319,6 +328,7 @@ struct LegacyMiniBookPlayer: View {
   private var cover: some View {
     Cover(url: player.coverURL)
       .zoomTransitionSource(id: "player", in: namespace)
+      .accessibilityHidden(true)
   }
 }
 

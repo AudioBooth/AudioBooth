@@ -20,8 +20,12 @@ struct EbookMiniPlayer: View {
         scrubber
       } else {
         Cover(url: player.coverURL)
+          .accessibilityHidden(true)
 
         info
+          .accessibilityElement(children: .combine)
+          .accessibilityAddTraits(.isButton)
+          .accessibilityAction { onTap() }
 
         controls
       }

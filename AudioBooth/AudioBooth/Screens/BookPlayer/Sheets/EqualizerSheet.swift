@@ -93,7 +93,7 @@ struct EqualizerSheet: View {
       Spacer()
 
       Picker(
-        "",
+        "Volume Leveling",
         selection: Binding(
           get: { model.levelingStrength },
           set: { model.onLevelingStrengthChanged($0) }
@@ -121,6 +121,7 @@ struct EqualizerSheet: View {
         Text(verbatim: "\(formattedGain(model.preamp)) dB")
           .font(.system(size: 13, weight: .medium).monospacedDigit())
           .foregroundColor(.primary)
+          .accessibilityHidden(true)
       }
 
       Slider(
@@ -131,32 +132,38 @@ struct EqualizerSheet: View {
         in: -12...12,
         step: 0.5
       )
+      .accessibilityLabel("Preamplifier")
+      .accessibilityValue(Text(verbatim: "\(formattedGain(model.preamp)) dB"))
     }
   }
 
   private var bandsView: some View {
     HStack(alignment: .center, spacing: 0) {
       ForEach(0..<model.bandGains.count, id: \.self) { index in
+        let gain = Binding(
+          get: { model.bandGains[index] },
+          set: { model.onBandChanged(index, gain: $0) }
+        )
+
         VStack(spacing: 8) {
           Text(verbatim: formattedGain(model.bandGains[index]))
             .font(.system(size: 10, weight: .medium).monospacedDigit())
             .foregroundColor(.primary)
             .frame(width: 32)
 
-          VerticalSlider(
-            value: Binding(
-              get: { model.bandGains[index] },
-              set: { model.onBandChanged(index, gain: $0) }
-            ),
-            range: -12...12
-          )
-          .frame(height: 160)
+          VerticalSlider(value: gain, range: -12...12)
+            .frame(height: 160)
 
           Text(model.bandLabels[index])
             .font(.system(size: 9, weight: .medium))
             .foregroundColor(.primary)
         }
         .frame(maxWidth: .infinity)
+        .accessibilityRepresentation {
+          Slider(value: gain, in: -12...12, step: 0.5)
+            .accessibilityLabel(Text(verbatim: "\(model.bandLabels[index])Hz"))
+            .accessibilityValue(Text(verbatim: "\(formattedGain(model.bandGains[index])) dB"))
+        }
       }
     }
     .padding(.horizontal, 8)
