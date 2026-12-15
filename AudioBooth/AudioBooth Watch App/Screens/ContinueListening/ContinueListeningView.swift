@@ -30,6 +30,7 @@ struct ContinueListeningView: View {
           sectionHeader("Downloading")
           ForEach(model.downloadingRows) { rowModel in
             ContinueListeningRow(model: rowModel)
+              .id(ObjectIdentifier(rowModel))
           }
         }
 

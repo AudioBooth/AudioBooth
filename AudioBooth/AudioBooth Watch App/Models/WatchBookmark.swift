@@ -39,14 +39,13 @@ final class WatchBookmarkStore {
     bookmarksByBook[bookID] ?? []
   }
 
-  func add(_ bookmark: WatchBookmark, for bookID: String) {
-    save(bookmarks(for: bookID) + [bookmark], for: bookID)
+  func save(_ bookmark: WatchBookmark, for bookID: String) {
+    save(bookmarks(for: bookID).filter { $0.time != bookmark.time } + [bookmark], for: bookID)
   }
 
   func merge(_ synced: [WatchBookmark], keeping inFlightTimes: Set<Int>, for bookID: String) {
-    let syncedTimes = Set(synced.map(\.time))
-    let inFlight = bookmarks(for: bookID).filter { inFlightTimes.contains($0.time) && !syncedTimes.contains($0.time) }
-    save(synced + inFlight, for: bookID)
+    let inFlight = bookmarks(for: bookID).filter { inFlightTimes.contains($0.time) }
+    save(synced.filter { !inFlightTimes.contains($0.time) } + inFlight, for: bookID)
   }
 
   private func save(_ bookmarks: [WatchBookmark], for bookID: String) {

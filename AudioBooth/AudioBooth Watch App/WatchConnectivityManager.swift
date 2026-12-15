@@ -73,7 +73,8 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
   @Published var playbackRate: Float = 1.0
   @Published var homeSections: [WatchHomeSection] = []
   private var chapterProgress: Double?
-  private var currentBook: WatchBook?
+  private(set) var currentBook: WatchBook?
+  @Published private(set) var copyingBook: WatchBook?
   private var currentBookChapterStarts: [Double] = []
   private var currentBookChapterTitles: [String] = []
   private var loadingCoverBookID: String?
@@ -234,10 +235,14 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
     }
   }
 
-  func sendBookmark(bookID: String, title: String, time: Int) {
+  func sendBookmark(bookID: String, title: String, time: Int, isRename: Bool = false) {
     guard let session, session.activationState == .activated else {
       AppLogger.watchConnectivity.warning("Cannot send bookmark - session not activated")
       return
+    }
+
+    for transfer in bookmarkTransfers(bookID: bookID) where transfer.userInfo["time"] as? Int == time {
+      transfer.cancel()
     }
 
     session.transferUserInfo([
@@ -245,17 +250,18 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
       "bookID": bookID,
       "title": title,
       "time": time,
+      "rename": isRename,
     ])
   }
 
   func bookmarkTimesInFlight(bookID: String) -> Set<Int> {
-    guard let session else { return [] }
+    Set(bookmarkTransfers(bookID: bookID).compactMap { $0.userInfo["time"] as? Int })
+  }
 
-    return Set(
-      session.outstandingUserInfoTransfers
-        .filter { $0.userInfo["command"] as? String == "addBookmark" && $0.userInfo["bookID"] as? String == bookID }
-        .compactMap { $0.userInfo["time"] as? Int }
-    )
+  private func bookmarkTransfers(bookID: String) -> [WCSessionUserInfoTransfer] {
+    session?.outstandingUserInfoTransfers.filter {
+      $0.userInfo["command"] as? String == "addBookmark" && $0.userInfo["bookID"] as? String == bookID
+    } ?? []
   }
 
   func fetchBookmarks(bookID: String) async -> [WatchBookmark]? {
@@ -537,15 +543,16 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
   }
 
   func startSession(for book: WatchBook, forDownload: Bool = false) async -> WatchBook? {
-    guard isReachable else {
-      return await startDirectSession(for: book, forDownload: forDownload)
+    if isReachable {
+      let info = await withCheckedContinuation { continuation in
+        startSessionWithCallback(for: book, forDownload: forDownload) { book in
+          continuation.resume(returning: book)
+        }
+      }
+      if let info { return info }
     }
 
-    return await withCheckedContinuation { continuation in
-      startSessionWithCallback(for: book, forDownload: forDownload) { book in
-        continuation.resume(returning: book)
-      }
-    }
+    return await startDirectSession(for: book, forDownload: forDownload)
   }
 
   private func startDirectSession(for book: WatchBook, forDownload: Bool) async -> WatchBook? {
@@ -553,6 +560,10 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
     guard let server = audiobookshelf.authentication.server else { return nil }
 
     AppLogger.watchConnectivity.info("Starting direct session for \(book.id), forDownload=\(forDownload)")
+
+    if server.activeURL.routeKind < .remote {
+      await server.checkRoutes()
+    }
 
     do {
       let libraryItem: PlaySession.LibraryItem
@@ -837,6 +848,11 @@ extension WatchConnectivityManager: WCSessionDelegate {
   func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
     Task { @MainActor in
       handleContext(applicationContext)
+      if applicationContext["keepCurrentBook"] as? Bool ?? false {
+        DownloadManager.shared.removeUnneededCopies()
+      } else {
+        DownloadManager.shared.removeIncomingFiles()
+      }
       completeBackgroundTasksIfNeeded()
     }
   }
@@ -848,8 +864,28 @@ extension WatchConnectivityManager: WCSessionDelegate {
         handleDownloadRequest(userInfo)
       case "complication":
         handleComplicationUpdate(userInfo)
+      case "cover":
+        storeCover(userInfo)
       default:
         break
+      }
+      completeBackgroundTasksIfNeeded()
+    }
+  }
+
+  nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+    guard let metadata = file.metadata,
+      let path = metadata["path"] as? String
+    else { return }
+
+    let result = Result { try DownloadManager.storeIncomingFile(file.fileURL, path: path) }
+
+    Task { @MainActor in
+      if case .failure(let error) = result {
+        AppLogger.watchConnectivity.error("Failed to store \(path): \(error)")
+      }
+      if let payload = metadata["book"] as? [String: Any], let book = makeBook(from: payload) {
+        DownloadManager.shared.finishCopyIfComplete(book)
       }
       completeBackgroundTasksIfNeeded()
     }
@@ -876,6 +912,8 @@ extension WatchConnectivityManager: WCSessionDelegate {
     let progressData = context["progress"] as? [String: Double] ?? [:]
     let updatedAtData = context["progressUpdatedAt"] as? [String: Double] ?? [:]
     handleProgress(progressData, updatedAt: updatedAtData)
+
+    copyingBook = (context["copyingBook"] as? [String: Any]).flatMap { makeBook(from: $0) }
 
     let homeSectionsData = context["homeSections"] as? [[String: Any]] ?? []
     homeSections = homeSectionsData.compactMap { dict in
@@ -917,6 +955,18 @@ extension WatchConnectivityManager: WCSessionDelegate {
     authentication.restoreConnection(connection)
     ImagePipeline.shared = .watch(customHeaders: connection.customHeaders)
     Task { await authentication.server?.checkRoutes() }
+  }
+
+  private func storeCover(_ userInfo: [String: Any]) {
+    guard let url = (userInfo["url"] as? String).flatMap({ URL(string: $0) }),
+      let data = userInfo["data"] as? Data
+    else { return }
+
+    ImagePipeline.shared.cache.storeCachedData(data, for: ImageRequest(url: url))
+
+    if let book = copyingBook, book.coverURL == url {
+      copyingBook = book
+    }
   }
 
   private func handleMessage(_ message: [String: Any]) {

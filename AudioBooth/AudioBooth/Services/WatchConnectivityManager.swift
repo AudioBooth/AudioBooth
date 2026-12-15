@@ -3,6 +3,8 @@ import Combine
 import Foundation
 import Logging
 import Models
+import Nuke
+import UIKit
 import WatchConnectivity
 
 final class WatchConnectivityManager: NSObject, ObservableObject {
@@ -25,6 +27,7 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
     static let watchQueuedBookIDs = "watch_queued_book_ids"
     static let watchEpisodePodcastIDs = "watch_episode_podcast_ids"
     static let syncedLocalSessions = "synced_local_sessions"
+    static let copiedFiles = "watch_copied_files"
   }
 
   @Published private(set) var watchDownloadedBookIDs: [String] {
@@ -39,6 +42,12 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
     didSet { UserDefaults.standard.set(watchEpisodePodcastIDs, forKey: Keys.watchEpisodePodcastIDs) }
   }
 
+  private var copiedFiles: [String] {
+    didSet { UserDefaults.standard.set(copiedFiles, forKey: Keys.copiedFiles) }
+  }
+
+  private var copyRetries = 0
+
   @Published private(set) var canDownloadToWatch = false
 
   private override init() {
@@ -48,6 +57,7 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
     watchQueuedBookIDs = UserDefaults.standard.stringArray(forKey: Keys.watchQueuedBookIDs) ?? []
     watchEpisodePodcastIDs =
       UserDefaults.standard.dictionary(forKey: Keys.watchEpisodePodcastIDs) as? [String: String] ?? [:]
+    copiedFiles = UserDefaults.standard.stringArray(forKey: Keys.copiedFiles) ?? []
     super.init()
 
     context["syncedLocalSessions"] = syncedLocalSessions
@@ -192,6 +202,9 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
     context["connection"] = watchConnection()
     context["skipForwardInterval"] = UserPreferences.shared.skipForwardInterval
     context["skipBackwardInterval"] = UserPreferences.shared.skipBackwardInterval
+    context["keepCurrentBook"] = UserPreferences.shared.keepCurrentBookOnWatch
+    context["copyingBook"] = (session.outstandingFileTransfers.first?.file.metadata?["book"] as? [String: Any])?
+      .merging(["chapters": [], "tracks": []]) { $1 }
     do {
       try session.updateApplicationContext(context)
     } catch {
@@ -199,6 +212,10 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
         "Failed to sync context to watch: \(error)"
       )
     }
+  }
+
+  private var currentBookID: String? {
+    (context["currentBook"] as? [String: Any])?["id"] as? String
   }
 
   private var isPhonePlaying: Bool {
@@ -327,6 +344,118 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
     currentBook["coverURL"] = watchCompatibleCoverURL(from: remoteCoverURL)
     context["currentBook"] = currentBook
     updateContext()
+    copyCurrentBook()
+  }
+
+  func copyCurrentBook() {
+    guard let session, canDownloadToWatch else { return }
+
+    guard UserPreferences.shared.keepCurrentBookOnWatch else {
+      for transfer in session.outstandingFileTransfers {
+        transfer.cancel()
+      }
+      copiedFiles = []
+      return
+    }
+
+    guard let bookID = currentBookID,
+      let book = try? LocalBook.fetch(bookID: bookID),
+      book.mediaType.contains(.audiobook), book.isDownloaded
+    else { return }
+
+    let progress = try? MediaProgress.fetch(bookID: bookID)
+    guard progress?.isFinished != true else { return }
+
+    let transfers = session.outstandingFileTransfers
+    let bookTransfers = transfers.filter { $0.file.metadata?["bookID"] as? String == bookID }
+    for transfer in transfers where !bookTransfers.contains(transfer) {
+      transfer.cancel()
+    }
+
+    copiedFiles.removeAll { !$0.hasPrefix("\(bookID)/") }
+
+    guard !(watchDownloadedBookIDs + watchQueuedBookIDs).contains(bookID) else { return }
+
+    let files = book.orderedTracks.compactMap { track in
+      track.localPath.map { (track: track, url: $0, path: "\(bookID)/\(track.index).\($0.pathExtension)") }
+    }
+    guard files.count == book.tracks.count else { return }
+
+    let sentFiles = copiedFiles + bookTransfers.compactMap { $0.file.metadata?["path"] as? String }
+    let missingFiles = files.filter { !sentFiles.contains($0.path) }
+    guard !missingFiles.isEmpty else { return }
+
+    let coverURL = Audiobookshelf.shared.serverURL?.appendingPathComponent("api/items/\(bookID)/cover")
+    let watchCoverURL = watchCompatibleCoverURL(from: coverURL) ?? ""
+    let payload: [String: Any] = [
+      "id": bookID,
+      "title": book.title,
+      "authorName": book.authorNames,
+      "coverURL": watchCoverURL,
+      "duration": book.duration,
+      "chapters": watchChapters(book.orderedChapters.map { ($0.title, $0.start, $0.end) }),
+      "tracks": files.map { file in
+        [
+          "index": file.track.index,
+          "duration": file.track.duration,
+          "size": file.track.size ?? 0,
+          "ext": ".\(file.url.pathExtension)",
+        ]
+      },
+      "currentTime": progress?.currentTime ?? 0,
+    ]
+
+    if sentFiles.isEmpty, let source = book.localCoverURL ?? coverURL {
+      sendCover(from: source, watchCoverURL: watchCoverURL)
+    }
+
+    for file in missingFiles {
+      session.transferFile(
+        file.url,
+        metadata: [
+          "bookID": bookID,
+          "path": file.path,
+          "book": payload,
+        ]
+      )
+    }
+
+    updateContext()
+
+    AppLogger.watchConnectivity.info("Copying \(bookID) to watch, \(missingFiles.count) of \(files.count) files")
+  }
+
+  private func sendCover(from source: URL, watchCoverURL: String) {
+    let request = ImageRequest(url: source, processors: [ImageProcessors.Resize(width: 200, unit: .pixels)])
+    Task {
+      do {
+        let image = try await ImagePipeline.shared.image(for: request)
+        guard let data = image.jpegData(compressionQuality: 0.8) else { return }
+        session?.transferUserInfo(["command": "cover", "url": watchCoverURL, "data": data])
+      } catch {
+        AppLogger.watchConnectivity.error("Failed to send cover to watch: \(error)")
+      }
+    }
+  }
+
+  private func handleFinishedCopy(of file: WCSessionFile, error: Error?) {
+    guard let bookID = file.metadata?["bookID"] as? String,
+      let path = file.metadata?["path"] as? String
+    else { return }
+
+    if let error {
+      AppLogger.watchConnectivity.error("Failed to copy \(path): \(error)")
+
+      if bookID == currentBookID, copyRetries < 3, (error as? WCError)?.code != .insufficientSpace {
+        copyRetries += 1
+        copyCurrentBook()
+      }
+    } else {
+      copyRetries = 0
+      copiedFiles.append(path)
+    }
+
+    updateContext()
   }
 
   func requestWatchDownload(bookID: String, podcastID: String? = nil) {
@@ -395,6 +524,17 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
   private func updateWatchDownloadStatus(downloaded: [String], queued: [String]) {
     watchDownloadedBookIDs = downloaded
     watchQueuedBookIDs = queued
+
+    for transfer in session?.outstandingFileTransfers ?? []
+    where (downloaded + queued).contains(transfer.file.metadata?["bookID"] as? String ?? "") {
+      transfer.cancel()
+    }
+
+    if let currentBookID, let book = try? LocalBook.fetch(bookID: currentBookID),
+      copiedFiles.count == book.tracks.count
+    {
+      copiedFiles = []
+    }
   }
 
   private func updateCanDownloadToWatch() {
@@ -491,6 +631,7 @@ extension WatchConnectivityManager: WCSessionDelegate {
       Task { @MainActor in
         updateCanDownloadToWatch()
         refreshQueuedWatchDownloads()
+        copyCurrentBook()
       }
 
       Task {
@@ -537,6 +678,13 @@ extension WatchConnectivityManager: WCSessionDelegate {
   func sessionDidDeactivate(_ session: WCSession) {
     AppLogger.watchConnectivity.info("Watch session deactivated, reactivating...")
     session.activate()
+  }
+
+  func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+    let file = fileTransfer.file
+    Task { @MainActor in
+      handleFinishedCopy(of: file, error: error)
+    }
   }
 
   func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
@@ -611,11 +759,16 @@ extension WatchConnectivityManager: WCSessionDelegate {
         let time = userInfo["time"] as? Int
       else { return }
 
-      Task {
-        guard (try? Bookmark.fetch(bookID: bookID, time: time)) == nil else { return }
+      let isRename = userInfo["rename"] as? Bool ?? false
 
+      Task {
         do {
-          _ = try await BookmarkSyncQueue.shared.create(bookID: bookID, title: title, time: time)
+          if let bookmark = try Bookmark.fetch(bookID: bookID, time: time) {
+            guard isRename else { return }
+            try await BookmarkSyncQueue.shared.update(bookmark: bookmark, newTitle: title)
+          } else {
+            _ = try await BookmarkSyncQueue.shared.create(bookID: bookID, title: title, time: time)
+          }
         } catch {
           AppLogger.watchConnectivity.error("Failed to save watch bookmark: \(error)")
         }

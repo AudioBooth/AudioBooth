@@ -7,6 +7,8 @@ final class StoragePreferencesViewModel: StoragePreferencesView.Model {
   private let storageManager = StorageManager.shared
 
   override func onAppear() {
+    canDownloadToWatch = WatchConnectivityManager.shared.canDownloadToWatch
+
     Task {
       await loadStorageInfo()
     }
@@ -19,6 +21,11 @@ final class StoragePreferencesViewModel: StoragePreferencesView.Model {
   override func onKeepOfflineChanged() {
     KeepOfflineManager.shared.reconcile()
     KeepOfflineManager.shared.downloadQueuedBooks()
+  }
+
+  override func onKeepCurrentBookOnWatchChanged() {
+    WatchConnectivityManager.shared.copyCurrentBook()
+    WatchConnectivityManager.shared.updateContext()
   }
 
   override func onClearCacheTapped() {

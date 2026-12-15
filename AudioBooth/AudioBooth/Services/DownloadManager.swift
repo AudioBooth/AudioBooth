@@ -720,6 +720,7 @@ final class DownloadManager: NSObject, ObservableObject {
       AppLogger.download.info("Download completed for book: \(itemID)")
 
       NarrationImporter.shared.importIfNeeded(bookID: itemID)
+      WatchConnectivityManager.shared.copyCurrentBook()
     } else if let request, currentKind == kind {
       request.failureCount += 1
       try? request.save()

@@ -31,6 +31,8 @@ final class DownloadManager: NSObject, ObservableObject {
   private static let migrationKey = "downloads_migrated_to_shared_session"
   private static let autoResumeInterval: TimeInterval = 300
   private static let freshPayloadInterval: TimeInterval = 600
+  private static let copiedBookIDsKey = "copied_book_ids"
+  nonisolated private static let incomingDirectory = URL.documentsDirectory.appendingPathComponent("incoming")
 
   private let localStorage = LocalBookStorage.shared
   private let connectivityManager = WatchConnectivityManager.shared
@@ -51,6 +53,10 @@ final class DownloadManager: NSObject, ObservableObject {
   private var backgroundCompletions: [() -> Void] = []
   private var hasDeliveredBackgroundEvents = false
   private var pendingRetries = 0
+
+  private var copiedBookIDs = UserDefaults.standard.stringArray(forKey: copiedBookIDsKey) ?? [] {
+    didSet { UserDefaults.standard.set(copiedBookIDs, forKey: Self.copiedBookIDsKey) }
+  }
 
   private lazy var session: URLSession = {
     let config = URLSessionConfiguration.background(withIdentifier: Self.sessionIdentifier)
@@ -421,6 +427,7 @@ extension DownloadManager {
 
 extension DownloadManager {
   func deleteDownload(for bookID: String) {
+    copiedBookIDs.removeAll { $0 == bookID }
     enqueueTokens.removeValue(forKey: bookID)
     for callback in pendingArmedCallbacks.removeValue(forKey: bookID) ?? [] {
       callback()
@@ -488,6 +495,76 @@ extension DownloadManager {
   }
 }
 
+extension DownloadManager {
+  nonisolated static func storeIncomingFile(_ url: URL, path: String) throws {
+    try replaceItem(at: incomingDirectory.appendingPathComponent(path), with: url)
+  }
+
+  nonisolated private static func replaceItem(at destination: URL, with source: URL) throws {
+    try FileManager.default.createDirectory(
+      at: destination.deletingLastPathComponent(),
+      withIntermediateDirectories: true
+    )
+    if FileManager.default.fileExists(atPath: destination.path) {
+      try FileManager.default.removeItem(at: destination)
+    }
+    try FileManager.default.moveItem(at: source, to: destination)
+  }
+
+  func finishCopyIfComplete(_ book: WatchBook) {
+    let incoming = Self.incomingDirectory.appendingPathComponent(book.id)
+
+    guard storedBook(book.id) == nil else {
+      try? FileManager.default.removeItem(at: incoming)
+      return
+    }
+
+    var book = book
+    for index in book.tracks.indices {
+      let track = book.tracks[index]
+      let path = Self.relativePath(bookID: book.id, index: track.index, ext: track.ext ?? "")
+      let filename = URL(fileURLWithPath: path).lastPathComponent
+      guard FileManager.default.fileExists(atPath: incoming.appendingPathComponent(filename).path) else { return }
+      book.tracks[index].relativePath = path
+    }
+
+    let destination = URL.documentsDirectory.appendingPathComponent("audiobooks").appendingPathComponent(book.id)
+    do {
+      try Self.replaceItem(at: destination, with: incoming)
+    } catch {
+      AppLogger.download.error("Failed to save copy of \(book.id): \(error)")
+      return
+    }
+
+    localStorage.saveBook(book)
+    copiedBookIDs.append(book.id)
+    AppLogger.download.info("Copy completed for \(book.id)")
+
+    removeUnneededCopies()
+  }
+
+  func removeUnneededCopies() {
+    let playerBookID = (PlayerManager.shared.current as? BookPlayerModel)?.bookID
+    let phoneBookID = connectivityManager.currentBook?.id
+    let currentCopyID = copiedBookIDs.last { $0 == phoneBookID } ?? copiedBookIDs.last
+
+    if let phoneBookID, storedBook(phoneBookID) != nil {
+      removeIncomingFiles()
+    }
+
+    for bookID in copiedBookIDs where bookID != playerBookID {
+      let isFinished = storedBook(bookID).map { $0.timeRemaining <= 1 } ?? true
+      if bookID != currentCopyID || isFinished {
+        deleteDownload(for: bookID)
+      }
+    }
+  }
+
+  func removeIncomingFiles() {
+    try? FileManager.default.removeItem(at: Self.incomingDirectory)
+  }
+}
+
 extension DownloadManager: URLSessionDownloadDelegate {
   func urlSession(
     _ session: URLSession,
@@ -518,14 +595,7 @@ extension DownloadManager: URLSessionDownloadDelegate {
     let destination = URL.documentsDirectory.appendingPathComponent(relativePath)
 
     do {
-      try FileManager.default.createDirectory(
-        at: destination.deletingLastPathComponent(),
-        withIntermediateDirectories: true
-      )
-      if FileManager.default.fileExists(atPath: destination.path) {
-        try FileManager.default.removeItem(at: destination)
-      }
-      try FileManager.default.moveItem(at: location, to: destination)
+      try Self.replaceItem(at: destination, with: location)
     } catch {
       AppLogger.download.error("Failed to save track \(info.index) for \(info.bookID): \(error)")
       return

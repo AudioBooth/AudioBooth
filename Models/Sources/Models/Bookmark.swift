@@ -106,9 +106,9 @@ extension Bookmark {
       let remote = Bookmark(from: apiBookmark)
 
       if let local = try Bookmark.fetch(bookID: apiBookmark.bookID, time: Int(apiBookmark.time)) {
+        guard local.status == .synced else { continue }
         local.title = remote.title
         local.createdAt = remote.createdAt
-        local.status = .synced
       } else {
         context.insert(remote)
       }

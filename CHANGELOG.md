@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Ebook mini player - On iOS 26, the ebook reader now shows a compact audio player while you read, with a new Mini Player toggle in the reader settings
 - Sleep timer notification - A new option in Sleep Timer and Alarm settings sends a notification when the sleep timer ends, which can trigger Shortcuts automations on iOS 27
 - Get Now Playing shortcut - A new Shortcuts action returns the title, author, and current chapter of what is loaded in the player
+- Keep current book on Apple Watch - A new option in Storage settings copies the audiobook you are listening to from your iPhone to your watch once it is downloaded, and removes it when you finish it or when the next one is copied
+- Apple Watch bookmark titles - Swipe a bookmark on your watch to rename it with the keyboard or dictation
 
 ### Changed
 - VoiceOver - Adjust the playback position and equalizer bands, open the player from the mini player, and hear labels on more buttons (thanks @math65)
@@ -39,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Download indicators - Fixed book cards sometimes showing an outdated download state
 - Ebook illustrations - Fixed some full-page illustrations showing with inverted colors in dark themes
 - Italian translation - Fixed a typo (thanks @gabrieledettorre)
+- Apple Watch streaming without iPhone - Fixed streaming failing when your watch left your home network or your iPhone did not respond
+- Bookmark titles - Fixed a renamed bookmark going back to its previous title when the server could not be reached
 
 ## [1.14.0]
 

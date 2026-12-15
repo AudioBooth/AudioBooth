@@ -34,6 +34,13 @@ final class ContinueListeningViewModel: ContinueListeningView.Model {
       }
       .store(in: &cancellables)
 
+    connectivityManager.$copyingBook
+      .receive(on: DispatchQueue.main)
+      .sink { [weak self] _ in
+        self?.updateAllRows()
+      }
+      .store(in: &cancellables)
+
     connectivityManager.$homeSections
       .receive(on: DispatchQueue.main)
       .sink { [weak self] sections in
@@ -68,6 +75,12 @@ final class ContinueListeningViewModel: ContinueListeningView.Model {
 
     downloadingRows = localBooks.filter { !$0.isDownloaded }.map { book in
       ContinueListeningRowModel(book: book, showsDownloadStatus: true)
+    }
+
+    if let book = connectivityManager.copyingBook, !localBooks.contains(where: { $0.id == book.id }) {
+      let row = ContinueListeningRowModel(book: book)
+      row.downloadStatus = String(localized: "Copying")
+      downloadingRows.append(row)
     }
 
     availableOfflineRows = downloadedBooks.map { book in

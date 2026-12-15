@@ -23,11 +23,24 @@ struct BookmarksSheet: View {
               .monospacedDigit()
           }
         }
+        .swipeActions {
+          Button(action: { model.onRenameTapped(bookmark) }) {
+            Label("Rename", systemImage: "pencil")
+          }
+        }
       }
     }
     .navigationTitle("Bookmarks")
     .navigationBarTitleDisplayMode(.inline)
     .onAppear(perform: model.onAppear)
+    .sheet(item: $model.renamingBookmark) { bookmark in
+      NavigationStack {
+        TextField(bookmark.title, text: $model.newTitle)
+          .onSubmit(model.onRenameSubmitted)
+          .navigationTitle("Rename")
+          .navigationBarTitleDisplayMode(.inline)
+      }
+    }
   }
 }
 
@@ -36,6 +49,8 @@ extension BookmarksSheet {
   class Model: ObservableObject {
     var isPresented: Bool = false
     var bookmarks: [WatchBookmark]
+    var renamingBookmark: WatchBookmark?
+    var newTitle: String = ""
 
     init(bookmarks: [WatchBookmark] = []) {
       self.bookmarks = bookmarks
@@ -44,6 +59,8 @@ extension BookmarksSheet {
     func onAppear() {}
     func onAddTapped() {}
     func onBookmarkTapped(_ bookmark: WatchBookmark) {}
+    func onRenameTapped(_ bookmark: WatchBookmark) {}
+    func onRenameSubmitted() {}
   }
 }
 

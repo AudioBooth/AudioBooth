@@ -253,6 +253,9 @@ final class UserPreferences: ObservableObject {
   @AppStorage("autoDownloadQueuedEpisodes")
   var autoDownloadQueuedEpisodes: Bool = false
 
+  @AppStorage("keepCurrentBookOnWatch")
+  var keepCurrentBookOnWatch: Bool = false
+
   @AppStorage("podcastEpisodeFilter")
   var podcastEpisodeFilter: PodcastDetailsView.Model.EpisodeFilter = .all
 

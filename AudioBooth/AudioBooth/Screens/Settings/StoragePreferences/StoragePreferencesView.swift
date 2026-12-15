@@ -129,6 +129,19 @@ struct StoragePreferencesView: View {
         }
         .listRowBackground(theme.colors.background.card)
 
+        if model.canDownloadToWatch {
+          Toggle(isOn: $preferences.keepCurrentBookOnWatch) {
+            PreferenceRow(
+              systemImage: "applewatch",
+              tint: .pink,
+              title: "Keep Current Book on Apple Watch",
+              subtitle: "Copy the audiobook you're listening to once it's downloaded on your iPhone"
+            )
+          }
+          .onChange(of: preferences.keepCurrentBookOnWatch, model.onKeepCurrentBookOnWatchChanged)
+          .listRowBackground(theme.colors.background.card)
+        }
+
         Toggle(isOn: $preferences.removeDownloadOnCompletion) {
           PreferenceRow(
             systemImage: "trash",
@@ -483,6 +496,7 @@ extension StoragePreferencesView {
     var showDownloadConfirmation = false
     var showCacheConfirmation = false
     var serverDownloads: [ServerDownloads] = []
+    var canDownloadToWatch = false
 
     func onAppear() {}
     func onClearDownloadsTapped() {}
@@ -491,6 +505,7 @@ extension StoragePreferencesView {
     func onConfirmClearCache() {}
     func onRemoveDownload(bookID: String, serverID: String) {}
     func onKeepOfflineChanged() {}
+    func onKeepCurrentBookOnWatchChanged() {}
 
     init(
       isLoading: Bool = true,

@@ -42,11 +42,28 @@ final class BookBookmarksModel: BookmarksSheet.Model {
     formatter.dateFormat = "M/d/yyyy HH:mm"
     let title = title ?? formatter.string(from: Date())
 
-    store.add(WatchBookmark(time: time, title: title), for: bookID)
+    store.save(WatchBookmark(time: time, title: title), for: bookID)
     connectivityManager.sendBookmark(bookID: bookID, title: title, time: time)
     bookmarks = store.bookmarks(for: bookID)
 
     return true
+  }
+
+  override func onRenameTapped(_ bookmark: WatchBookmark) {
+    newTitle = bookmark.title
+    renamingBookmark = bookmark
+  }
+
+  override func onRenameSubmitted() {
+    guard let bookmark = renamingBookmark else { return }
+    renamingBookmark = nil
+
+    let title = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !title.isEmpty, title != bookmark.title else { return }
+
+    store.save(WatchBookmark(time: bookmark.time, title: title), for: bookID)
+    connectivityManager.sendBookmark(bookID: bookID, title: title, time: bookmark.time, isRename: true)
+    bookmarks = store.bookmarks(for: bookID)
   }
 
   override func onBookmarkTapped(_ bookmark: WatchBookmark) {
