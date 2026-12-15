@@ -436,8 +436,11 @@ final class BookPlayerModel: BookPlayer.Model {
       transcript = TranscriptViewModel(
         cues: cues,
         mediaProgress: mediaProgress,
+        trackOffsets: { [weak self] in
+          self?.item?.orderedTracks.map(\.startOffset) ?? []
+        },
         playbackRate: { [weak self] in
-          guard let self, self.isPlaying, !self.isLoading else { return 0 }
+          guard let self, !self.isLoading, self.isPlaying else { return 0 }
           return self.speed.value
         },
         onSeek: { [weak self] time in

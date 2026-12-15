@@ -161,6 +161,7 @@ extension TranscriptView {
     var cues: [TranscriptCue]
     var currentIndex: Int?
     var isShown: Bool
+    var isAvailable = true
     var isFollowing = true
     var isCollapsed = false
     var clock = PlaybackClock()

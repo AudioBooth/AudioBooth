@@ -323,9 +323,14 @@ struct BookPlayer: View {
     )
   }
 
+  private var transcript: TranscriptView.Model? {
+    guard let transcript = model.transcript, transcript.isAvailable else { return nil }
+    return transcript
+  }
+
   private func portraitLayout(artworkHeight: CGFloat?) -> some View {
     Group {
-      if let transcript = model.transcript, transcript.isShown, artworkHeight == nil {
+      if let transcript, transcript.isShown, artworkHeight == nil {
         BookPlayerTranscriptLayout(model: model, transcript: transcript, namespace: matchedCoverNamespace)
       } else {
         VStack(spacing: 0) {
@@ -351,19 +356,19 @@ struct BookPlayer: View {
     }
     .padding(.horizontal, 24)
     .allowsHitTesting(!model.isLocked)
-    .animation(.easeInOut(duration: 0.3), value: model.transcript?.isShown)
+    .animation(.easeInOut(duration: 0.3), value: transcript?.isShown)
   }
 
   private var artworkPane: some View {
     Group {
-      if let transcript = model.transcript, transcript.isShown {
+      if let transcript, transcript.isShown {
         TranscriptView(model: transcript)
       } else {
         Artwork(model: model, namespace: matchedCoverNamespace)
       }
     }
     .overlay(alignment: .bottomTrailing) {
-      if let transcript = model.transcript, !model.isLocked {
+      if let transcript, !model.isLocked {
         TranscriptToggle(model: transcript)
       }
     }
@@ -372,7 +377,7 @@ struct BookPlayer: View {
   private func landscapeLayout(artworkWidth: CGFloat?) -> some View {
     HStack(spacing: 24) {
       artworkPane
-        .animation(.easeInOut(duration: 0.3), value: model.transcript?.isShown)
+        .animation(.easeInOut(duration: 0.3), value: transcript?.isShown)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         .containerRelativeFrame(.horizontal) { width, _ in artworkWidth ?? width * 0.4 }
 
