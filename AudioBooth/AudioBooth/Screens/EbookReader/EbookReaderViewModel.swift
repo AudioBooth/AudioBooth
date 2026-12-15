@@ -913,6 +913,26 @@ extension EbookReaderViewModel: EPUBNavigatorDelegate, PDFNavigatorDelegate {
     AppLogger.viewModel.error("Navigator error: \(error)")
   }
 
+  func navigator(
+    _ navigator: EPUBNavigatorViewController,
+    setupUserScripts userContentController: WKUserContentController
+  ) {
+    let source = #"""
+      const style = document.createElement("style");
+      style.textContent = `
+        :root[style*="readium-night-on"] [*|type~="titlepage"] img:only-child,
+        :root[style*="readium-night-on"] [epub\\:type~="titlepage"] img:only-child {
+          filter: none !important;
+          background-color: white !important;
+        }
+      `;
+      document.documentElement.append(style);
+      """#
+    userContentController.addUserScript(
+      WKUserScript(source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+    )
+  }
+
   func navigatorContentInset(_ navigator: VisualNavigator) -> UIEdgeInsets? {
     guard let viewController = navigator as? UIViewController else { return nil }
 

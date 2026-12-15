@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Session recovery - Fixed streaming playback not resuming at the right position after the server session is recreated
 - Accent color picker - Fixed the current accent color not showing as selected
 - Download indicators - Fixed book cards sometimes showing an outdated download state
+- Ebook illustrations - Fixed some full-page illustrations showing with inverted colors in dark themes
 - Italian translation - Fixed a typo (thanks @gabrieledettorre)
 
 ## [1.14.0]
