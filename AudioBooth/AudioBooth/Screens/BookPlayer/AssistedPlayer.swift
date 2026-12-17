@@ -7,7 +7,6 @@ struct AssistedPlayer: View {
 
   @Environment(\.dismiss) private var dismiss
 
-  @ObservedObject private var playerManager = PlayerManager.shared
   @ObservedObject private var preferences = UserPreferences.shared
 
   @State private var closeProgress: CGFloat = 0
@@ -86,7 +85,6 @@ struct AssistedPlayer: View {
 
   private func close() {
     Haptics.impact(.medium)
-    playerManager.hideFullPlayer()
     dismiss()
   }
 

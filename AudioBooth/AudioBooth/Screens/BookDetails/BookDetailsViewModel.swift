@@ -592,9 +592,9 @@ final class BookDetailsViewModel: BookDetailsView.Model {
 
   override func onReadTapped() {
     if let ebookURL = localBook?.ebookLocalPath {
-      ebookReader = EbookReaderViewModel(source: .local(url: ebookURL, bookID: bookID))
+      ebookReader = playerManager.presentReader(.local(url: ebookURL, bookID: bookID))
     } else if let book, book.ebookURL != nil {
-      ebookReader = EbookReaderViewModel(source: .book(book))
+      ebookReader = playerManager.presentReader(.book(book))
     } else {
       Toast(error: "Ebook URL not available").show()
     }

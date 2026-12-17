@@ -190,7 +190,7 @@ struct MiniBookPlayer: View, Equatable {
 
   private func queueButton(iconSize: CGFloat, frameSize: CGFloat? = nil) -> some View {
     Button {
-      player.isQueuePresented = true
+      playerManager.isQueuePresented = true
     } label: {
       Image(systemName: "list.bullet")
         .font(.system(size: iconSize))
@@ -312,7 +312,7 @@ struct LegacyMiniBookPlayer: View {
 
         if !player.hasEbook || !playerManager.queue.isEmpty {
           Button {
-            player.isQueuePresented = true
+            playerManager.isQueuePresented = true
           } label: {
             Image(systemName: "list.bullet")
               .font(.system(size: 16))

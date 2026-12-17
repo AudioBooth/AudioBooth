@@ -23,8 +23,9 @@ final class PlayerManager: ObservableObject, Sendable {
     }
   }
   @Published var isShowingFullPlayer = false
+  @Published var isQueuePresented = false
   @Published var reader: EbookReaderView.Model?
-  @Published var isReaderOpen = false
+  @Published var openReader: EbookReaderView.Model?
 
   @Published private(set) var queue: [QueueItem] = [] {
     didSet {
@@ -191,7 +192,7 @@ final class PlayerManager: ObservableObject, Sendable {
 
   private func setCurrent(id: String, _ player: @autoclosure () -> BookPlayerModel) {
     if id == current?.id {
-      isShowingFullPlayer = true
+      showFullPlayer()
     } else {
       if let currentPlayer = current as? BookPlayerModel {
         currentPlayer.stopPlayer()
@@ -229,16 +230,30 @@ final class PlayerManager: ObservableObject, Sendable {
   }
 
   func showFullPlayer() {
-    isShowingFullPlayer = true
+    if let openReader {
+      openReader.isPlayerPresented = true
+    } else {
+      isQueuePresented = false
+      isShowingFullPlayer = true
+    }
   }
 
-  func hideFullPlayer() {
-    isShowingFullPlayer = false
+  func presentReader(_ source: EbookReaderViewModel.Source) -> EbookReaderView.Model? {
+    let newReader = EbookReaderViewModel(source: source)
+    guard let openReader else { return newReader }
+
+    openReader.isPlayerPresented = false
+    if newReader.bookID == nil || newReader.bookID != (openReader as? EbookReaderViewModel)?.bookID {
+      self.openReader = newReader
+    }
+    return nil
   }
 
   func openLocalBookAsEbook(_ localBook: LocalBook) {
     if let ebookURL = localBook.ebookLocalPath {
-      reader = EbookReaderViewModel(source: .local(url: ebookURL, bookID: localBook.bookID))
+      if let newReader = presentReader(.local(url: ebookURL, bookID: localBook.bookID)) {
+        reader = newReader
+      }
     } else {
       Toast(error: "Ebook file not available").show()
     }
@@ -246,7 +261,9 @@ final class PlayerManager: ObservableObject, Sendable {
 
   func openRemoteBookAsEbook(_ book: Book) {
     if book.ebookURL != nil {
-      reader = EbookReaderViewModel(source: .book(book))
+      if let newReader = presentReader(.book(book)) {
+        reader = newReader
+      }
     } else {
       Toast(error: "Ebook not available").show()
     }
@@ -601,6 +618,8 @@ extension PlayerManager {
   }
 
   func playNext(autoPlay: Bool = true, isManual: Bool = false) {
+    guard autoPlay || openReader == nil else { return }
+
     if !queue.isEmpty, isManual || userPreferences.autoPlayNextInQueue {
       let nextItem = queue.removeFirst()
       playItem(nextItem, autoPlay: autoPlay)

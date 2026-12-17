@@ -1,34 +1,37 @@
+import Combine
 import SwiftUI
 
 final class PlayerQueueViewModel: PlayerQueueView.Model {
   private let playerManager = PlayerManager.shared
+  private var cancellables = Set<AnyCancellable>()
 
   init() {
-    let current = PlayerManager.shared.current
-    let currentItem: QueueItem? = {
-      guard let current else { return nil }
+    super.init()
 
-      return QueueItem(
-        bookID: current.id,
-        title: current.title,
-        details: current.playbackProgress.totalTimeRemaining.formattedTimeRemaining,
-        coverURL: current.coverURL,
-        podcastID: current.podcastID
-      )
-    }()
+    playerManager.$current
+      .sink { [weak self] current in
+        self?.currentItem = current.map { current in
+          QueueItem(
+            bookID: current.id,
+            title: current.title,
+            details: current.playbackProgress.totalTimeRemaining.formattedTimeRemaining,
+            coverURL: current.coverURL,
+            podcastID: current.podcastID
+          )
+        }
+      }
+      .store(in: &cancellables)
 
-    super.init(
-      currentItem: currentItem,
-      queue: PlayerManager.shared.queue
-    )
+    playerManager.$queue
+      .sink { [weak self] queue in
+        self?.queue = queue
+      }
+      .store(in: &cancellables)
   }
 
   override func onDelete(at offsets: IndexSet) {
-    for index in offsets {
-      let item = queue[index]
-      playerManager.removeFromQueue(bookID: item.bookID)
-    }
     queue.remove(atOffsets: offsets)
+    playerManager.reorderQueue(queue)
   }
 
   override func onMove(from source: IndexSet, to destination: Int) {
@@ -38,13 +41,10 @@ final class PlayerQueueViewModel: PlayerQueueView.Model {
 
   override func onPlayTapped(_ item: QueueItem) {
     playerManager.playFromQueue(item)
-    currentItem = item
-    queue = playerManager.queue
   }
 
   override func onClearQueueTapped() {
     playerManager.clearQueue()
-    queue = []
   }
 
   override func onClearCurrentTapped() {
@@ -52,10 +52,6 @@ final class PlayerQueueViewModel: PlayerQueueView.Model {
 
     if UserPreferences.shared.autoPlayNextInQueue, let nextItem = queue.first {
       playerManager.playFromQueue(nextItem)
-      currentItem = nextItem
-      queue = playerManager.queue
-    } else {
-      currentItem = nil
     }
   }
 }

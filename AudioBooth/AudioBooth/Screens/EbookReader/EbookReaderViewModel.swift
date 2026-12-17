@@ -153,7 +153,6 @@ final class EbookReaderViewModel: EbookReaderView.Model {
   }
 
   override func onAppear() {
-    PlayerManager.shared.isReaderOpen = true
     if #available(iOS 26.0, *), preferences.showMiniPlayer {
       switchToAudiobookIfIdle()
     }
@@ -172,7 +171,6 @@ final class EbookReaderViewModel: EbookReaderView.Model {
     stopFollowingMediaOverlay()
     stopAutoScroll()
     NarrationProgressSync.openReaderBookID = nil
-    PlayerManager.shared.isReaderOpen = false
     cleanupTemporaryFile()
   }
 

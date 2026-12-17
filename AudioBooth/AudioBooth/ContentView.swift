@@ -76,7 +76,7 @@ struct ContentView: View {
         }
       }
       .fullScreenCover(item: readerBinding(abovePlayer: false), content: readerView)
-      .adaptivePresentation(isPresented: miniPlayerBinding(\.isQueuePresented)) {
+      .adaptivePresentation(isPresented: $playerManager.isQueuePresented) {
         PlayerQueueView(model: PlayerQueueViewModel())
           .displayScaled()
       }
@@ -122,16 +122,14 @@ struct ContentView: View {
   }
 
   private func readerView(_ reader: EbookReaderView.Model) -> some View {
-    NavigationStack {
-      EbookReaderView(model: reader)
-    }
-    .displayScaled()
+    EbookReaderContainer(model: reader)
+      .displayScaled()
   }
 
   private func miniPlayerBinding(_ keyPath: ReferenceWritableKeyPath<BookPlayer.Model, Bool>) -> Binding<Bool> {
     Binding(
       get: {
-        guard !playerManager.isShowingFullPlayer, !playerManager.isReaderOpen else { return false }
+        guard !playerManager.isShowingFullPlayer, playerManager.openReader == nil else { return false }
         return playerManager.current?[keyPath: keyPath] == true
       },
       set: { playerManager.current?[keyPath: keyPath] = $0 }

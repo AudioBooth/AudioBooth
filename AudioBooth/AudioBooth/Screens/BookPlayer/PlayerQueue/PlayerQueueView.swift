@@ -32,6 +32,7 @@ struct PlayerQueueView: View {
             ForEach(model.queue) { item in
               QueueRow(item: item) {
                 model.onPlayTapped(item)
+                dismiss()
               }
               .listRowBackground(theme.colors.background.card)
             }

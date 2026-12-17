@@ -18,7 +18,7 @@ final class EbooksContentModel: EbooksContent.Model {
       return
     }
 
-    ebookReader = EbookReaderViewModel(source: .temporary(url))
+    ebookReader = PlayerManager.shared.presentReader(.temporary(url))
   }
 }
 

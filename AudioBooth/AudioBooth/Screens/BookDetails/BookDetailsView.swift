@@ -33,9 +33,7 @@ struct BookDetailsView: View {
     }
     .background(theme.colors.background.page.ignoresSafeArea())
     .fullScreenCover(item: $model.ebookReader) { model in
-      NavigationStack {
-        EbookReaderView(model: model)
-      }
+      EbookReaderContainer(model: model)
     }
     .fullScreenCover(isPresented: $isShowingFullScreenCover) {
       if let coverURL = model.coverURL {

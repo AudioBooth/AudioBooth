@@ -58,14 +58,8 @@ struct EbookReaderView: View {
           model.onPreferencesChanged(model.preferences)
         }
       }
-      .onAppear {
-        UIApplication.shared.isIdleTimerDisabled = userPreferences.keepScreenAwakeInPlayer
-        model.onAppear()
-      }
-      .onDisappear {
-        UIApplication.shared.isIdleTimerDisabled = false
-        model.onDisappear()
-      }
+      .onAppear(perform: model.onAppear)
+      .onDisappear(perform: model.onDisappear)
       .overlay { scrubBubble }
       .statusBarHidden(true)
       .preferredColorScheme(preferredColorScheme ?? appColorScheme)
@@ -217,6 +211,14 @@ struct EbookReaderView: View {
           fullPlayer(player)
         }
       }
+      .sheet(
+        item: Binding(
+          get: { model.isPlayerPresented ? nil : playerManager.current?.timer.completedAlert },
+          set: { playerManager.current?.timer.completedAlert = $0 }
+        )
+      ) { alert in
+        TimerCompletedAlertView(model: alert)
+      }
   }
 
   @ViewBuilder
@@ -226,7 +228,7 @@ struct EbookReaderView: View {
         .displayScaled()
         .interactiveDismissDisabled()
     } else {
-      BookPlayer(model: player)
+      BookPlayer(model: player, isInReader: true)
         .displayScaled()
         .interactiveDismissDisabled(player.isLocked)
     }

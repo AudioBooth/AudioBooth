@@ -6,6 +6,7 @@ import SwiftUI
 
 struct BookPlayer: View {
   @ObservedObject var model: Model
+  var isInReader = false
 
   @Environment(\.dismiss) private var dismiss
 
@@ -15,6 +16,8 @@ struct BookPlayer: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   @Namespace private var coverNamespace
+
+  @State private var isQueuePresented = false
 
   private var matchedCoverNamespace: Namespace.ID? {
     reduceMotion ? nil : coverNamespace
@@ -73,15 +76,8 @@ struct BookPlayer: View {
       .task(id: model.id) { model.onAppear() }
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
-          Button(
-            "Minify",
-            systemImage: "chevron.down",
-            action: {
-              playerManager.hideFullPlayer()
-              dismiss()
-            }
-          )
-          .tint(.primary)
+          Button("Minify", systemImage: "chevron.down", action: { dismiss() })
+            .tint(.primary)
         }
 
         if #available(iOS 27.1, *) {
@@ -158,7 +154,7 @@ struct BookPlayer: View {
               }
             }
 
-            Button(action: { model.isQueuePresented = true }) {
+            Button(action: { isQueuePresented = true }) {
               Label("Queue", systemImage: "list.bullet")
             }
 
@@ -190,7 +186,7 @@ struct BookPlayer: View {
     .preferredColorScheme(.dark)
     .sheet(
       isPresented: Binding(
-        get: { model.chapters?.isPresented ?? false },
+        get: { !isCoveredByReader && model.chapters?.isPresented == true },
         set: { newValue in model.chapters?.isPresented = newValue }
       )
     ) {
@@ -198,24 +194,24 @@ struct BookPlayer: View {
         ChapterPickerSheet(model: chapters)
       }
     }
-    .adaptiveSheet(isPresented: $model.volume.isPresented) {
+    .adaptiveSheet(isPresented: whenUncovered($model.volume.isPresented)) {
       FloatPickerSheet(model: $model.volume)
     }
-    .adaptiveSheet(isPresented: $model.equalizer.isPresented) {
+    .adaptiveSheet(isPresented: whenUncovered($model.equalizer.isPresented)) {
       EqualizerSheet(model: model.equalizer)
     }
-    .adaptiveSheet(isPresented: $model.speed.isPresented) {
+    .adaptiveSheet(isPresented: whenUncovered($model.speed.isPresented)) {
       FloatPickerSheet(model: $model.speed)
     }
-    .adaptiveSheet(isPresented: $model.timer.isPresented) {
+    .adaptiveSheet(isPresented: whenUncovered($model.timer.isPresented)) {
       TimerPickerSheet(model: $model.timer)
     }
-    .sheet(item: $model.timer.completedAlert) { model in
+    .sheet(item: whenUncovered($model.timer.completedAlert)) { model in
       TimerCompletedAlertView(model: model)
     }
     .sheet(
       isPresented: Binding(
-        get: { model.bookmarks?.isPresented ?? false },
+        get: { !isCoveredByReader && model.bookmarks?.isPresented == true },
         set: { newValue in model.bookmarks?.isPresented = newValue }
       )
     ) {
@@ -225,7 +221,7 @@ struct BookPlayer: View {
     }
     .sheet(
       isPresented: Binding(
-        get: { model.history?.isPresented ?? false },
+        get: { !isCoveredByReader && model.history?.isPresented == true },
         set: { newValue in model.history?.isPresented = newValue }
       )
     ) {
@@ -233,16 +229,16 @@ struct BookPlayer: View {
         PlaybackHistorySheet(model: history)
       }
     }
-    .sheet(isPresented: $model.isQueuePresented) {
+    .sheet(isPresented: $isQueuePresented) {
       PlayerQueueView(model: PlayerQueueViewModel())
     }
-    .sheet(item: $model.pageMatch) { pageMatch in
+    .sheet(item: whenUncovered($model.pageMatch)) { pageMatch in
       PageMatchSheet(model: pageMatch)
     }
-    .sheet(item: $model.positionSync) { positionSync in
+    .sheet(item: whenUncovered($model.positionSync)) { positionSync in
       PositionSyncSheet(model: positionSync)
     }
-    .sheet(isPresented: $model.isSettingsPresented) {
+    .sheet(isPresented: whenUncovered($model.isSettingsPresented)) {
       NavigationStack {
         PlayerPreferencesView()
           .toolbar {
@@ -253,6 +249,24 @@ struct BookPlayer: View {
           }
       }
     }
+  }
+
+  private func whenUncovered(_ isPresented: Binding<Bool>) -> Binding<Bool> {
+    Binding(
+      get: { !isCoveredByReader && isPresented.wrappedValue },
+      set: { isPresented.wrappedValue = $0 }
+    )
+  }
+
+  private func whenUncovered<Item>(_ item: Binding<Item?>) -> Binding<Item?> {
+    Binding(
+      get: { isCoveredByReader ? nil : item.wrappedValue },
+      set: { item.wrappedValue = $0 }
+    )
+  }
+
+  private var isCoveredByReader: Bool {
+    !isInReader && playerManager.openReader != nil
   }
 
   private var airPlayToolbarItem: some ToolbarContent {
@@ -490,7 +504,6 @@ extension BookPlayer {
 
     var isPresented: Bool = true
     var isSettingsPresented: Bool = false
-    var isQueuePresented: Bool = false
     var isLocked: Bool = false
     var supportsPageMatch: Bool = false
     var hasEbook: Bool = false

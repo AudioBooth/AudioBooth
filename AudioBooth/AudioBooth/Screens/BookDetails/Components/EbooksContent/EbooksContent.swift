@@ -52,9 +52,7 @@ struct EbooksContent: View {
     .background(theme.colors.background.card)
     .cornerRadius(8)
     .fullScreenCover(item: $model.ebookReader) { readerModel in
-      NavigationStack {
-        EbookReaderView(model: readerModel)
-      }
+      EbookReaderContainer(model: readerModel)
     }
   }
 }

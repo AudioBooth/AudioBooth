@@ -460,7 +460,7 @@ final class BookPlayerModel: BookPlayer.Model {
       return
     }
 
-    guard playerManager.reader?.readAlong?.status.isActive != true else {
+    guard playerManager.openReader?.readAlong?.status.isActive != true else {
       AppLogger.readAlong.info("Catch Up: Read Along is running, leaving the narration session alone")
       return
     }
