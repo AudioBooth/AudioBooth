@@ -57,6 +57,7 @@ struct ContentView: View {
                 .interactiveDismissDisabled()
             } else {
               BookPlayer(model: currentPlayer)
+                .environment(\.isCoveredByReader, playerManager.reader != nil)
                 .displayScaled()
                 .zoomTransition(sourceID: "player", in: playerNamespace)
                 .interactiveDismissDisabled(currentPlayer.isLocked)

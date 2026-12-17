@@ -4,6 +4,10 @@ import Combine
 import SwiftData
 import SwiftUI
 
+extension EnvironmentValues {
+  @Entry var isCoveredByReader: Bool = false
+}
+
 struct BookPlayer: View {
   @ObservedObject var model: Model
 
@@ -13,6 +17,7 @@ struct BookPlayer: View {
   @ObservedObject private var preferences = UserPreferences.shared
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.isCoveredByReader) private var isCoveredByReader
 
   @Namespace private var coverNamespace
 
@@ -189,34 +194,38 @@ struct BookPlayer: View {
     }
     .preferredColorScheme(.dark)
     .sheet(
-      isPresented: Binding(
-        get: { model.chapters?.isPresented ?? false },
-        set: { newValue in model.chapters?.isPresented = newValue }
+      isPresented: presentation(
+        Binding(
+          get: { model.chapters?.isPresented ?? false },
+          set: { newValue in model.chapters?.isPresented = newValue }
+        )
       )
     ) {
       if let chapters = model.chapters {
         ChapterPickerSheet(model: chapters)
       }
     }
-    .adaptiveSheet(isPresented: $model.volume.isPresented) {
+    .adaptiveSheet(isPresented: presentation($model.volume.isPresented)) {
       FloatPickerSheet(model: $model.volume)
     }
-    .adaptiveSheet(isPresented: $model.equalizer.isPresented) {
+    .adaptiveSheet(isPresented: presentation($model.equalizer.isPresented)) {
       EqualizerSheet(model: model.equalizer)
     }
-    .adaptiveSheet(isPresented: $model.speed.isPresented) {
+    .adaptiveSheet(isPresented: presentation($model.speed.isPresented)) {
       FloatPickerSheet(model: $model.speed)
     }
-    .adaptiveSheet(isPresented: $model.timer.isPresented) {
+    .adaptiveSheet(isPresented: presentation($model.timer.isPresented)) {
       TimerPickerSheet(model: $model.timer)
     }
-    .sheet(item: $model.timer.completedAlert) { model in
+    .sheet(item: presentation($model.timer.completedAlert)) { model in
       TimerCompletedAlertView(model: model)
     }
     .sheet(
-      isPresented: Binding(
-        get: { model.bookmarks?.isPresented ?? false },
-        set: { newValue in model.bookmarks?.isPresented = newValue }
+      isPresented: presentation(
+        Binding(
+          get: { model.bookmarks?.isPresented ?? false },
+          set: { newValue in model.bookmarks?.isPresented = newValue }
+        )
       )
     ) {
       if let bookmarks = model.bookmarks {
@@ -224,25 +233,27 @@ struct BookPlayer: View {
       }
     }
     .sheet(
-      isPresented: Binding(
-        get: { model.history?.isPresented ?? false },
-        set: { newValue in model.history?.isPresented = newValue }
+      isPresented: presentation(
+        Binding(
+          get: { model.history?.isPresented ?? false },
+          set: { newValue in model.history?.isPresented = newValue }
+        )
       )
     ) {
       if let history = model.history {
         PlaybackHistorySheet(model: history)
       }
     }
-    .sheet(isPresented: $model.isQueuePresented) {
+    .sheet(isPresented: presentation($model.isQueuePresented)) {
       PlayerQueueView(model: PlayerQueueViewModel())
     }
-    .sheet(item: $model.pageMatch) { pageMatch in
+    .sheet(item: presentation($model.pageMatch)) { pageMatch in
       PageMatchSheet(model: pageMatch)
     }
-    .sheet(item: $model.positionSync) { positionSync in
+    .sheet(item: presentation($model.positionSync)) { positionSync in
       PositionSyncSheet(model: positionSync)
     }
-    .sheet(isPresented: $model.isSettingsPresented) {
+    .sheet(isPresented: presentation($model.isSettingsPresented)) {
       NavigationStack {
         PlayerPreferencesView()
           .toolbar {
@@ -253,6 +264,20 @@ struct BookPlayer: View {
           }
       }
     }
+  }
+
+  private func presentation(_ isPresented: Binding<Bool>) -> Binding<Bool> {
+    Binding(
+      get: { !isCoveredByReader && isPresented.wrappedValue },
+      set: { isPresented.wrappedValue = $0 }
+    )
+  }
+
+  private func presentation<Item>(_ item: Binding<Item?>) -> Binding<Item?> {
+    Binding(
+      get: { isCoveredByReader ? nil : item.wrappedValue },
+      set: { item.wrappedValue = $0 }
+    )
   }
 
   private var airPlayToolbarItem: some ToolbarContent {
