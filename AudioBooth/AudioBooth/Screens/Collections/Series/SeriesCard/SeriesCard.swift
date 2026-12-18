@@ -50,9 +50,14 @@ struct SeriesCard: View {
           .lineLimit(1)
           .allowsTightening(true)
 
-        Text("^[\(model.bookCount) book](inflect: true)")
-          .font(.caption2)
-          .foregroundColor(.secondary)
+        HStack(spacing: 0) {
+          Text("^[\(model.bookCount) book](inflect: true)")
+          if let durationText {
+            Text(verbatim: " · \(durationText)")
+          }
+        }
+        .font(.caption2)
+        .foregroundColor(.secondary)
 
         Spacer(minLength: 0)
       }
@@ -64,6 +69,11 @@ struct SeriesCard: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .contentShape(.rect)
+  }
+
+  private var durationText: String? {
+    guard let duration = model.duration, duration > 0 else { return nil }
+    return Duration.seconds(duration).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
   }
 
   var cardLayout: some View {
@@ -156,19 +166,22 @@ extension SeriesCard {
     var bookCount: Int
     var bookCovers: [Cover.Model]
     var progress: Double?
+    var duration: Double?
 
     init(
       id: String = UUID().uuidString,
       title: String = "",
       bookCount: Int = 0,
       bookCovers: [Cover.Model] = [],
-      progress: Double? = nil
+      progress: Double? = nil,
+      duration: Double? = nil
     ) {
       self.id = id
       self.title = title
       self.bookCount = bookCount
       self.bookCovers = bookCovers
       self.progress = progress
+      self.duration = duration
     }
   }
 }

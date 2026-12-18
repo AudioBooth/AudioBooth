@@ -17,7 +17,8 @@ final class StatsPageViewModel: StatsPageView.Model {
     Task {
       async let stats: Void = fetchStats()
       async let history: Void = fetchInitialSessions()
-      _ = await (stats, history)
+      async let library: Void = fetchLibraryTotals()
+      _ = await (stats, history, library)
     }
   }
 
@@ -27,6 +28,40 @@ final class StatsPageViewModel: StatsPageView.Model {
       await processStats(stats)
     } catch {
       isLoading = false
+    }
+  }
+
+  private func fetchLibraryTotals() async {
+    let libraries = Audiobookshelf.shared.libraries
+    guard let current = await libraries.current, current.mediaType == .book else { return }
+
+    do {
+      async let stats = libraries.fetchStats(libraryID: current.id)
+      async let backlog = Audiobookshelf.shared.books.fetch(
+        filter: "progress.\(Data("not-finished".utf8).base64EncodedString())",
+        libraryID: current.id
+      )
+      let (libraryStats, backlogPage) = try await (stats, backlog)
+
+      let positions = Dictionary(
+        ((try? MediaProgress.fetchAll()) ?? []).map { ($0.bookID, $0.currentTime) },
+        uniquingKeysWith: { first, _ in first }
+      )
+      let audiobooks = backlogPage.results.filter { $0.duration > 0 }
+      let backlogDuration = audiobooks.reduce(0.0) { total, book in
+        total + max(0, book.duration - positions[book.id, default: 0])
+      }
+
+      library = StatsPageView.Model.LibraryTotals(
+        itemCount: libraryStats.totalItems,
+        duration: libraryStats.totalDuration,
+        backlogCount: audiobooks.count,
+        backlogDuration: backlogDuration,
+        playbackSpeed: preferences.defaultPlaybackSpeed,
+        adjustsWithSpeed: preferences.timeRemainingAdjustsWithSpeed
+      )
+    } catch {
+      library = nil
     }
   }
 
