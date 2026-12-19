@@ -14,6 +14,7 @@ public final class PlaybackSession {
   public var duration: TimeInterval
   public var startedAt: Date
   public var updatedAt: Date
+  public var uploadFailureCount: Int = 0
 
   public var baseURL: URL?
   public var displayTitle: String?
@@ -117,9 +118,16 @@ extension PlaybackSession {
       existing.updatedAt = self.updatedAt
       existing.displayTitle = self.displayTitle
       existing.displayAuthor = self.displayAuthor
+      existing.uploadFailureCount = self.uploadFailureCount
     } else {
       context.insert(self)
     }
+    try? context.save()
+  }
+
+  public func delete() throws {
+    let context = ModelContextProvider.shared.context
+    context.delete(self)
     try? context.save()
   }
 

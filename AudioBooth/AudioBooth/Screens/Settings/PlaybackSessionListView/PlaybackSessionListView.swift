@@ -109,6 +109,15 @@ struct PlaybackSessionListView: View {
             .padding(.top, 10)
         }
         .listRowBackground(theme.colors.background.card)
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+          if session.id != model.currentSessionID {
+            Button(role: .destructive) {
+              model.onDelete(session)
+            } label: {
+              Label("Delete", systemImage: "trash")
+            }
+          }
+        }
       }
     }
     .scrollContentBackground(.hidden)
@@ -156,8 +165,10 @@ extension PlaybackSessionListView {
   @Observable
   class Model: ObservableObject {
     var sessions: [PlaybackSession]
+    var currentSessionID: String?
 
     func onAppear() {}
+    func onDelete(_ session: PlaybackSession) {}
 
     init(sessions: [PlaybackSession] = []) {
       self.sessions = sessions

@@ -12,7 +12,14 @@ final class PlaybackSessionListViewModel: PlaybackSessionListView.Model {
     loadSessions()
   }
 
+  override func onDelete(_ session: PlaybackSession) {
+    guard session.id != SessionManager.shared.current?.id else { return }
+    sessions.removeAll { $0.id == session.id }
+    try? session.delete()
+  }
+
   private func loadSessions() {
+    currentSessionID = SessionManager.shared.current?.id
     do {
       sessions = try PlaybackSession.fetchAll()
     } catch {

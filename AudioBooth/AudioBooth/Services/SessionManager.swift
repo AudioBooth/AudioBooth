@@ -401,6 +401,7 @@ extension SessionManager {
     try await audiobookshelf.sessions.syncLocalSession(SessionSync(session))
     session.timeListening += session.pendingListeningTime
     session.pendingListeningTime = 0
+    session.uploadFailureCount = 0
     try session.save()
   }
 
@@ -479,16 +480,25 @@ extension SessionManager {
 
       var syncedCount = 0
       for session in unsyncedSessions {
+        let nextAttemptAt = session.updatedAt.addingTimeInterval(
+          pow(2, Double(session.uploadFailureCount)) * 60 * 60
+        )
+        if session.uploadFailureCount > 0, nextAttemptAt > .now {
+          continue
+        }
+
         do {
           try await uploadLocalSession(session)
           syncedCount += 1
         } catch {
           if let networkError = error as? NetworkError,
             case .httpError(let statusCode, _) = networkError,
-            !([401, 408, 429].contains(statusCode) || statusCode >= 500)
+            !([401, 408, 429].contains(statusCode) || statusCode > 500)
           {
+            session.uploadFailureCount += 1
+            try? session.save()
             AppLogger.session.warning(
-              "Server rejected session \(session.id) with HTTP \(statusCode), skipping it"
+              "Server rejected session \(session.id) with HTTP \(statusCode) (failure \(session.uploadFailureCount))"
             )
             continue
           }
@@ -502,7 +512,7 @@ extension SessionManager {
       }
 
       unsyncedSyncDelay = 30
-      AppLogger.session.info("Successfully synced \(syncedCount) sessions")
+      AppLogger.session.info("Synced \(syncedCount) of \(unsyncedSessions.count) sessions")
     }
   }
 }
