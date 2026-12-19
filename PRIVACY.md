@@ -1,6 +1,6 @@
 # Privacy Policy for AudioBooth
 
-**Last Updated: September 2, 2026**
+**Last Updated: December 19, 2026**
 
 ## Overview
 
@@ -40,9 +40,11 @@ This information is:
 ### Information Automatically Collected
 
 **In-App Purchases (RevenueCat):**
-- When you make an optional tip/donation through the app, RevenueCat processes the transaction
-- RevenueCat may collect: transaction data, device identifiers, and purchase history
-- This data is used solely for purchase processing and restoration
+- RevenueCat is initialized when the app launches so purchases can be processed reliably
+- This creates a random anonymous identifier and sends basic technical information (app version, OS version, device model, locale, App Store country) to RevenueCat
+- This information is not linked to your identity or your audiobookshelf account
+- When you make an optional tip/donation through the app, RevenueCat also processes the transaction and stores your purchase history
+- This data is used for purchase processing and restoration, and gives the developer an anonymous count of active users
 - RevenueCat's Privacy Policy: https://www.revenuecat.com/privacy
 
 **Apple Watch Sync:**
@@ -52,7 +54,7 @@ This information is:
 ### Information NOT Collected
 
 AudioBooth does NOT collect, store, or transmit:
-- Usage analytics
+- Usage analytics (beyond the anonymous active user count described above)
 - Crash reports
 - Browsing history
 - Listening history
@@ -72,7 +74,7 @@ All data is stored locally on your device:
 
 AudioBooth does NOT share your data with third parties, except:
 - **Your audiobookshelf Server:** The app communicates directly with the server URL you provide to stream and download audiobooks
-- **RevenueCat:** Only if you choose to make a purchase through the tip jar feature
+- **RevenueCat:** An anonymous identifier and basic technical information at app launch, and transaction data if you choose to make a purchase through the tip jar feature
 
 ## Third-Party Services
 
@@ -116,4 +118,4 @@ For questions about this privacy policy or data practices, please contact:
 ---
 
 **Summary:**
-AudioBooth is a privacy-focused client app. Your data stays on your device and your self-hosted server. We don't collect analytics, track usage, or share your information with third parties (except RevenueCat for optional purchases).
+AudioBooth is a privacy-focused client app. Your data stays on your device and your self-hosted server. We don't collect analytics beyond an anonymous active user count, track usage, or share your information with third parties (except RevenueCat, which receives an anonymous identifier and processes optional purchases).
