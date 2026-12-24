@@ -5,6 +5,7 @@ import SwiftUI
 
 struct HomePage: View {
   @Environment(\.appTheme) var theme
+  @Environment(\.reauthenticate) private var reauthenticate
   @ObservedObject private var authentication = Audiobookshelf.shared.authentication
   @ObservedObject private var libraries = Audiobookshelf.shared.libraries
   @ObservedObject private var preferences = UserPreferences.shared
@@ -163,6 +164,11 @@ struct HomePage: View {
         }
       }
       model.onAppear()
+    }
+    .onChange(of: authentication.server?.status) { old, new in
+      if old == .authenticationError, new == .connected {
+        Task { await model.refresh() }
+      }
     }
     .onChange(of: libraries.current) { _, new in
       showingServerList = false
@@ -413,6 +419,16 @@ extension HomePage {
   var serverMenuToolbarItem: some ToolbarContent {
     ToolbarItem(placement: .topBarLeading) {
       Menu {
+        if authentication.server?.status == .authenticationError {
+          Button {
+            reauthenticate()
+          } label: {
+            Label("Re-authenticate", systemImage: "arrow.clockwise")
+          }
+
+          Divider()
+        }
+
         if authentication.isAuthenticated {
           ForEach(model.availableLibraries) { library in
             if library.id == libraries.current?.id {

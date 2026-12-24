@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Get Now Playing shortcut - A new Shortcuts action returns the title, author, and current chapter of what is loaded in the player
 - Keep current book on Apple Watch - A new option in Storage settings copies the audiobook you are listening to from your iPhone to your watch once it is downloaded, and removes it when you finish it or when the next one is copied
 - Apple Watch bookmark titles - Swipe a bookmark on your watch to rename it with the keyboard or dictation
+- Logged out alert - When your server sign-in expires, an alert now tells you and takes you straight to re-authentication, and the server menu shows a Re-authenticate option until you log back in
 
 ### Changed
 - VoiceOver - Adjust the playback position and equalizer bands, open the player from the mini player, and hear labels on more buttons (thanks @math65)
