@@ -181,7 +181,7 @@ struct BookPlayer: View {
           .tint(.primary)
         }
       }
-      .navigationDestinations()
+      .navigationDestinations(zooms: !isInReader)
     }
     .preferredColorScheme(.dark)
     .sheet(

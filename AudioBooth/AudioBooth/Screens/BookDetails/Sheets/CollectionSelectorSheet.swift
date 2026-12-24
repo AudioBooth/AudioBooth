@@ -34,7 +34,7 @@ struct CollectionSelectorSheet: View {
           .tint(.primary)
         }
       }
-      .navigationDestinations { destination in
+      .navigationDestinations(zooms: false) { destination in
         switch destination {
         case .playlist(let id):
           CollectionDetailPage(model: CollectionDetailPageModel(collectionID: id, mode: .playlists))

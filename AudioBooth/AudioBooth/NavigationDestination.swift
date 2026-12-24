@@ -78,32 +78,38 @@ struct DestinationLink<Label: View>: View {
 }
 
 extension View {
-  func navigationDestinations() -> some View {
-    navigationDestinations { $0.resolvedView }
+  func navigationDestinations(zooms: Bool = true) -> some View {
+    navigationDestinations(zooms: zooms) { $0.resolvedView }
   }
 
   func navigationDestinations(
+    zooms: Bool = true,
     @ViewBuilder destination: @escaping (NavigationDestination) -> some View
   ) -> some View {
-    modifier(NavigationDestinationsModifier(destination: destination))
+    modifier(NavigationDestinationsModifier(zooms: zooms, destination: destination))
   }
 }
 
 private struct NavigationDestinationsModifier<Destination: View>: ViewModifier {
+  let zooms: Bool
   let destination: (NavigationDestination) -> Destination
 
   @Namespace private var namespace
 
+  private var zoomNamespace: Namespace.ID? {
+    zooms ? namespace : nil
+  }
+
   func body(content: Content) -> some View {
     content
-      .environment(\.zoomNamespace, namespace)
+      .environment(\.zoomNamespace, zoomNamespace)
       .navigationDestination(for: NavigationDestination.self) { value in
         destination(value)
-          .environment(\.zoomNamespace, namespace)
+          .environment(\.zoomNamespace, zoomNamespace)
       }
       .navigationDestination(for: ZoomDestination.self) { value in
         zoomed(destination(value.destination), sourceID: value.sourceID)
-          .environment(\.zoomNamespace, namespace)
+          .environment(\.zoomNamespace, zoomNamespace)
       }
   }
 

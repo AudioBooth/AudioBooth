@@ -81,7 +81,7 @@ struct PlayerQueueView: View {
         .bold()
         .background(.regularMaterial)
       }
-      .navigationDestinations()
+      .navigationDestinations(zooms: false)
     }
   }
 }
