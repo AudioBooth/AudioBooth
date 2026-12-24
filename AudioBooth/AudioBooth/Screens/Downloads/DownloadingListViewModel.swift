@@ -24,8 +24,9 @@ final class DownloadingListViewModel: DownloadingListView.Model {
     super.init(books: books)
 
     Task { [weak self] in
-      for await requests in DownloadRequest.observeAll() {
+      for await _ in DownloadRequest.observeAll() {
         guard let self else { return }
+        let requests = (try? DownloadRequest.fetchAll()) ?? []
         self.pending = requests.sorted().map {
           PendingDownload(
             itemID: $0.itemID,
