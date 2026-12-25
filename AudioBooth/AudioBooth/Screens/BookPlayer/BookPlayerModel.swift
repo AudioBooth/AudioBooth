@@ -1142,11 +1142,9 @@ extension BookPlayerModel {
           self.widgetManager.update()
 
         case .stalled:
-          AppLogger.player.warning("Playback stalled, pausing")
+          AppLogger.player.warning("Playback stalled, recovering")
           self.isLoading = false
-          if !self.recovery.isActive {
-            player.pause()
-          }
+          self.handleStreamFailure(error: nil)
 
         case .error(let error):
           AppLogger.player.error("Player error: \(error?.localizedDescription ?? "Unknown")")
@@ -1226,7 +1224,9 @@ extension BookPlayerModel {
   }
 
   private func onTimeChanged(_ globalTime: TimeInterval) {
-    endRecoveryBackgroundTask()
+    if !recovery.isActive {
+      endRecoveryBackgroundTask()
+    }
 
     if recovery.attempts > 0, !recovery.isActive, globalTime - recovery.position > 60 {
       recovery.attempts = 0
