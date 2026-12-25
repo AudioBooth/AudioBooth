@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Apple Watch bookmark titles - Swipe a bookmark on your watch to rename it with the keyboard or dictation
 
 ### Changed
+- Streaming reconnection - Playback now continues by itself after a short connection loss
 - VoiceOver - Adjust the playback position and equalizer bands, open the player from the mini player, and hear labels on more buttons (thanks @math65)
 - Apple Watch player on return - The player now opens automatically when you return to the watch app during playback
 - Reset appearance - Resetting the appearance settings now asks for confirmation first
@@ -30,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Ebook reader playback - Opening the player from the ebook reader when nothing is playing now loads the matching audiobook
 
 ### Fixed
+- Playback failures - Fixed the current book disappearing from the player when playback fails
+- Player queue - Fixed the queue staying hidden when the player is empty, the next book now loads automatically
+- Player sheet - Fixed the player disappearing when opening a book from it
+- Cancel downloads - Fixed a crash when cancelling several downloads
 - Home navigation bar on iPad - Fixed the Settings button and library picker not displaying correctly on iPad
 - Remove download - Fixed Remove Download on the book details page needing to be tapped twice (thanks @dangitall)
 - Long downloads - Downloads now start with a freshly renewed server sign-in, so they are much less likely to restart from the beginning after a brief network interruption (thanks @dangitall)
