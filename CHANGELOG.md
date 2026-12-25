@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Apple Watch play audiobook shortcut - Play a specific audiobook downloaded on your watch from Siri, the Shortcuts app, or the Action button
 - Read Along in Japanese and Chinese - Read Along and Page Match now work with books in languages written without spaces, like Japanese, Chinese, and Thai (thanks @poife)
 - Czech localization - AudioBooth is now available in Czech
+- Japanese localization - AudioBooth is now available in Japanese (thanks @poife)
 - Ebook mini player - On iOS 26, the ebook reader now shows a compact audio player while you read, with a new Mini Player toggle in the reader settings
 - Sleep timer notification - A new option in Sleep Timer and Alarm settings sends a notification when the sleep timer ends, which can trigger Shortcuts automations on iOS 27
 - Get Now Playing shortcut - A new Shortcuts action returns the title, author, and current chapter of what is loaded in the player
@@ -35,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Player queue - Fixed the queue staying hidden when the player is empty, the next book now loads automatically
 - Player sheet - Fixed the player disappearing when opening a book from it
 - Cancel downloads - Fixed a crash when cancelling several downloads
+- Sleep timer rewind - Fixed the end of chapter sleep timer blocking rewinding into the previous chapter (thanks @octopotato)
 - Home navigation bar on iPad - Fixed the Settings button and library picker not displaying correctly on iPad
 - Remove download - Fixed Remove Download on the book details page needing to be tapped twice (thanks @dangitall)
 - Long downloads - Downloads now start with a freshly renewed server sign-in, so they are much less likely to restart from the beginning after a brief network interruption (thanks @dangitall)
