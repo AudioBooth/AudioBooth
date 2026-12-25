@@ -42,6 +42,7 @@ struct MiniBookPlayer: View, Equatable {
 
         Button {
           playerManager.clearCurrent()
+          playerManager.loadNextInQueue()
         } label: {
           Label("Stop", systemImage: "xmark.circle")
         }

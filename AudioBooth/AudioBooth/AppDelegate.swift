@@ -76,6 +76,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
     AppDependencyManager.shared.add(dependency: player)
 
     PlayerManager.shared.restoreLastPlayer()
+    PlayerManager.shared.loadNextInQueue()
 
     Task { @MainActor in
       await DownloadManager.shared.reattachInFlightDownloads()

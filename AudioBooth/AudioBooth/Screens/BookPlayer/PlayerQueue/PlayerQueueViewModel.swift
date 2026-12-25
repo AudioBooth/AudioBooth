@@ -52,6 +52,8 @@ final class PlayerQueueViewModel: PlayerQueueView.Model {
 
     if UserPreferences.shared.autoPlayNextInQueue, let nextItem = queue.first {
       playerManager.playFromQueue(nextItem)
+    } else {
+      playerManager.loadNextInQueue()
     }
   }
 }

@@ -39,6 +39,7 @@ final class PlayerManager: ObservableObject, Sendable {
 
   private var cancellables = Set<AnyCancellable>()
   private var serverID: String?
+  private var isLoadingNextInQueue = false
 
   private init() {
     migrateLegacyCurrentID()
@@ -582,9 +583,7 @@ enum QueuePosition {
 
 extension PlayerManager {
   func addToQueue(_ item: BookActionable) {
-    guard item.bookID != current?.id else { return }
-    guard !queue.contains(where: { $0.bookID == item.bookID }) else { return }
-    queue.append(QueueItem(from: item))
+    addToQueue(QueueItem(from: item))
   }
 
   func addToQueue(_ item: QueueItem, position: QueuePosition = .bottom) {
@@ -596,6 +595,54 @@ extension PlayerManager {
     case .bottom:
       queue.append(item)
     }
+    loadNextInQueue()
+  }
+
+  func loadNextInQueue() {
+    guard current == nil, !queue.isEmpty, !isLoadingNextInQueue else { return }
+    isLoadingNextInQueue = true
+
+    Task {
+      defer { isLoadingNextInQueue = false }
+
+      do {
+        for item in queue where canLoad(item) {
+          try await load(item)
+        }
+      } catch {
+        AppLogger.player.error("Failed to load next item in queue: \(error)")
+      }
+    }
+  }
+
+  private func load(_ item: QueueItem) async throws {
+    if let podcastID = item.podcastID {
+      if let localEpisode = try LocalEpisode.fetch(episodeID: item.bookID) {
+        setCurrent(localEpisode)
+        return
+      }
+
+      let podcast = try await Audiobookshelf.shared.podcasts.fetch(id: podcastID)
+      guard canLoad(item), let episode = podcast.media.episodes?.first(where: { $0.id == item.bookID }) else { return }
+      setCurrent(
+        episode: episode,
+        podcastID: podcastID,
+        podcastTitle: podcast.title,
+        podcastAuthor: podcast.author,
+        coverURL: podcast.coverURL()
+      )
+    } else if let localBook = try LocalBook.fetch(bookID: item.bookID) {
+      guard localBook.mediaType.contains(.audiobook) else { return }
+      setCurrent(localBook)
+    } else {
+      let book = try await Audiobookshelf.shared.books.fetch(id: item.bookID)
+      guard canLoad(item), book.mediaType.contains(.audiobook) else { return }
+      setCurrent(book)
+    }
+  }
+
+  private func canLoad(_ item: QueueItem) -> Bool {
+    current == nil && queue.contains { $0.bookID == item.bookID }
   }
 
   func removeFromQueue(bookID: String) {
@@ -642,6 +689,7 @@ extension PlayerManager {
         )
       else {
         clearCurrent()
+        loadNextInQueue()
         return
       }
 

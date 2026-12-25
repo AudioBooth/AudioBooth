@@ -291,6 +291,7 @@ final class BookCardContextMenuModel: BookCardContextMenu.Model {
 
   override func onRemoveFromContinueListeningConfirmed() {
     playerManager.clearCurrent()
+    playerManager.loadNextInQueue()
     removeFromContinueListening()
   }
 
