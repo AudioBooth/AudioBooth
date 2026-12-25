@@ -38,12 +38,7 @@ final class BookPlayerModel: BookPlayer.Model {
   private var nowPlaying: NowPlayingManager
   private var widgetManager: WidgetManager
 
-  private var recoveryAttempts = 0
-  private var maxRecoveryAttempts = 3
-  private var isRecovering = false
-  private var shouldForceTranscode: Bool { recoveryAttempts > 2 }
-  private var recoveredPosition: TimeInterval = 0
-  private var recoveryBackgroundTask = UIBackgroundTaskIdentifier.invalid
+  private var recovery = Recovery()
   private var interruption: (beganAt: Date, wasRouteDisconnect: Bool)?
   private var positionedAt: Date?
   private var positionSyncCheck: Task<Void, Never>?
@@ -1009,7 +1004,7 @@ extension BookPlayerModel {
     let currentTimeSeconds = max(player.time, mediaProgress.currentTime)
     AppLogger.player.info("Reloading player at position: \(currentTimeSeconds)s")
 
-    if isRecovering, player.wantsPlayback, !shouldForceTranscode {
+    if recovery.isActive, player.wantsPlayback, !recovery.shouldForceTranscode {
       pendingPlay = true
     }
 
@@ -1149,7 +1144,7 @@ extension BookPlayerModel {
         case .stalled:
           AppLogger.player.warning("Playback stalled, pausing")
           self.isLoading = false
-          if !self.isRecovering {
+          if !self.recovery.isActive {
             player.pause()
           }
 
@@ -1233,8 +1228,8 @@ extension BookPlayerModel {
   private func onTimeChanged(_ globalTime: TimeInterval) {
     endRecoveryBackgroundTask()
 
-    if recoveryAttempts > 0, !isRecovering, globalTime - recoveredPosition > 60 {
-      recoveryAttempts = 0
+    if recovery.attempts > 0, !recovery.isActive, globalTime - recovery.position > 60 {
+      recovery.attempts = 0
     }
 
     if globalTime > 0 || self.mediaProgress.currentTime == 0 {
@@ -1564,6 +1559,17 @@ extension BookPlayerModel {
 }
 
 extension BookPlayerModel {
+  private struct Recovery {
+    let maxAttempts = 3
+    var attempts = 0
+    var isActive = false
+    var position: TimeInterval = 0
+    var backgroundTask = UIBackgroundTaskIdentifier.invalid
+
+    var canRetry: Bool { attempts < maxAttempts }
+    var shouldForceTranscode: Bool { attempts > 2 }
+  }
+
   private func handleStreamFailure(error: Error?) {
     if isConnectivityError(error) {
       AppLogger.player.warning("Connectivity error, pausing playback")
@@ -1573,12 +1579,12 @@ extension BookPlayerModel {
       return
     }
 
-    guard !isRecovering else {
+    guard !recovery.isActive else {
       AppLogger.player.debug("Already recovering, skipping duplicate recovery attempt")
       return
     }
 
-    guard recoveryAttempts < maxRecoveryAttempts else {
+    guard recovery.canRetry else {
       AppLogger.player.warning("Max recovery attempts reached, giving up")
       let errorMessage = error?.localizedDescription ?? "Stream unavailable"
       Toast(error: "Playback failed: \(errorMessage)").show()
@@ -1592,10 +1598,10 @@ extension BookPlayerModel {
       return
     }
 
-    isRecovering = true
+    recovery.isActive = true
 
     AppLogger.player.warning(
-      "Stream failure detected (attempt \(self.recoveryAttempts)/\(self.maxRecoveryAttempts))"
+      "Stream failure detected (attempt \(self.recovery.attempts)/\(self.recovery.maxAttempts))"
     )
 
     Task {
@@ -1606,13 +1612,13 @@ extension BookPlayerModel {
   private func stopRecovering() {
     player?.pause()
     pendingPlay = false
-    recoveryAttempts = 0
+    recovery.attempts = 0
     sessionManager.clearSession()
   }
 
   private func beginRecoveryBackgroundTask() {
-    guard recoveryBackgroundTask == .invalid else { return }
-    recoveryBackgroundTask = UIApplication.shared.beginBackgroundTask { [weak self] in
+    guard recovery.backgroundTask == .invalid else { return }
+    recovery.backgroundTask = UIApplication.shared.beginBackgroundTask { [weak self] in
       AppLogger.player.warning("Background time expired during recovery, staying paused")
       self?.pendingPlay = false
       self?.player?.pause()
@@ -1621,9 +1627,9 @@ extension BookPlayerModel {
   }
 
   private func endRecoveryBackgroundTask() {
-    guard recoveryBackgroundTask != .invalid else { return }
-    UIApplication.shared.endBackgroundTask(recoveryBackgroundTask)
-    recoveryBackgroundTask = .invalid
+    guard recovery.backgroundTask != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(recovery.backgroundTask)
+    recovery.backgroundTask = .invalid
   }
 
   private func isConnectivityError(_ error: Error?) -> Bool {
@@ -1651,18 +1657,18 @@ extension BookPlayerModel {
 
   private func recoverSession() async {
     guard player != nil else {
-      isRecovering = false
+      recovery.isActive = false
       return
     }
 
-    recoveryAttempts += 1
+    recovery.attempts += 1
 
     let isDownloaded = item?.isDownloaded ?? false
 
     isLoading = true
     beginRecoveryBackgroundTask()
     defer {
-      if !isRecovering, player?.wantsPlayback != true {
+      if !recovery.isActive, player?.wantsPlayback != true {
         endRecoveryBackgroundTask()
       }
     }
@@ -1671,22 +1677,22 @@ extension BookPlayerModel {
       Toast(message: "Reconnecting...").show()
     }
 
-    let delay = min(pow(2.0, Double(recoveryAttempts - 1)), 8.0)
-    if delay > 0 && isRecovering {
+    let delay = min(pow(2.0, Double(recovery.attempts - 1)), 8.0)
+    if delay > 0 && recovery.isActive {
       try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
     }
 
     guard playerManager.current === self else {
       isLoading = false
-      isRecovering = false
+      recovery.isActive = false
       return
     }
 
     do {
-      if !isDownloaded, recoveryAttempts > 1 {
+      if !isDownloaded, recovery.attempts > 1 {
         sessionManager.clearSession()
       }
-      try await setupSession(forceTranscode: shouldForceTranscode)
+      try await setupSession(forceTranscode: recovery.shouldForceTranscode)
 
       if !isDownloaded {
         reloadPlayer()
@@ -1695,18 +1701,18 @@ extension BookPlayerModel {
         AppLogger.player.debug("Session recreated for downloaded book (for progress sync)")
       }
 
-      recoveredPosition = mediaProgress.currentTime
+      recovery.position = mediaProgress.currentTime
       isLoading = false
-      isRecovering = false
+      recovery.isActive = false
     } catch {
       AppLogger.player.error("Failed to recover session: \(error)")
 
       isLoading = false
-      isRecovering = false
+      recovery.isActive = false
 
       guard playerManager.current === self else { return }
 
-      if recoveryAttempts < maxRecoveryAttempts && !isDownloaded {
+      if recovery.canRetry && !isDownloaded {
         handleStreamFailure(error: error)
       } else {
         Toast(error: "Unable to reconnect. Please try again later.").show()
