@@ -309,7 +309,7 @@ final class TimerPickerSheetViewModel: TimerPickerSheet.Model {
   }
 
   private func updateSleepTimer() {
-    if !player.isPlaying {
+    if !player.isPlaying, !player.wantsPlayback {
       switch preferences.timerPauseBehavior {
       case .none:
         break

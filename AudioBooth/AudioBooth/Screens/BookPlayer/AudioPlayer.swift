@@ -40,7 +40,7 @@ final class AudioPlayer {
   private var timeObserver: Any?
   private var cancellables = Set<AnyCancellable>()
   private var itemObservers = Set<AnyCancellable>()
-  private var wantsPlayback = false
+  private(set) var wantsPlayback = false
   private var decodeRetryCount = 0
   private var decodeRetryTime: TimeInterval?
   private var pendingSeekTarget: TimeInterval?
