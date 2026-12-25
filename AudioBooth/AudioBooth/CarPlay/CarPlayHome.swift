@@ -133,7 +133,7 @@ final class CarPlayHome: CarPlayPageProtocol {
         try? await Task.sleep(for: .milliseconds(500))
 
         PlayerManager.shared.play()
-        if PlayerManager.shared.current != nil { nowPlaying?.showNowPlaying() }
+        if PlayerManager.shared.current?.chapters != nil { nowPlaying?.showNowPlaying() }
       } catch {
         AppLogger.player.error("Failed to play episode from CarPlay: \(error)")
       }
@@ -164,7 +164,7 @@ final class CarPlayHome: CarPlayPageProtocol {
       try? await Task.sleep(for: .milliseconds(500))
 
       PlayerManager.shared.play()
-      if PlayerManager.shared.current != nil { nowPlaying?.showNowPlaying() }
+      if PlayerManager.shared.current?.chapters != nil { nowPlaying?.showNowPlaying() }
       completion()
       loadingCancellable = nil
 

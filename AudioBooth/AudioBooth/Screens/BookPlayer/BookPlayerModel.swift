@@ -215,6 +215,9 @@ final class BookPlayerModel: BookPlayer.Model {
 
     guard player != nil, !isLoading else {
       pendingPlay = true
+      if !isLoading, playerManager.current === self {
+        loadPlayer()
+      }
       return
     }
 
@@ -787,12 +790,15 @@ extension BookPlayerModel {
 
 extension BookPlayerModel {
   private func onLoad() {
-    isLoading = true
     loadBackgroundColor()
+    observeMediaProgress()
+    loadPlayer()
+  }
+
+  private func loadPlayer() {
+    isLoading = true
 
     Task {
-      observeMediaProgress()
-
       await loadLocalBookIfAvailable()
       await loadLocalEpisodeIfAvailable()
 
@@ -816,8 +822,11 @@ extension BookPlayerModel {
           try setupAudioPlayer()
         } catch {
           AppLogger.player.error("Failed to setup player: \(error)")
-          Toast(error: "Failed to setup audio player").show()
-          playerManager.clearCurrent()
+          sessionManager.clearSession()
+          if pendingPlay {
+            pendingPlay = false
+            Toast(error: "Failed to setup audio player").show()
+          }
         }
       }
 
@@ -1555,7 +1564,7 @@ extension BookPlayerModel {
       AppLogger.player.warning("Max recovery attempts reached, giving up")
       let errorMessage = error?.localizedDescription ?? "Stream unavailable"
       Toast(error: "Playback failed: \(errorMessage)").show()
-      playerManager.clearCurrent()
+      stopRecovering()
       return
     }
 
@@ -1573,6 +1582,13 @@ extension BookPlayerModel {
     Task {
       await recoverSession()
     }
+  }
+
+  private func stopRecovering() {
+    player?.pause()
+    pendingPlay = false
+    recoveryAttempts = 0
+    sessionManager.clearSession()
   }
 
   private func isConnectivityError(_ error: Error?) -> Bool {
@@ -1654,7 +1670,7 @@ extension BookPlayerModel {
         handleStreamFailure(error: error)
       } else {
         Toast(error: "Unable to reconnect. Please try again later.").show()
-        playerManager.clearCurrent()
+        stopRecovering()
       }
     }
   }

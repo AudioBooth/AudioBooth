@@ -88,7 +88,7 @@ final class CarPlayPodcastDetails {
       try? await Task.sleep(for: .milliseconds(500))
 
       PlayerManager.shared.play()
-      if PlayerManager.shared.current != nil { nowPlaying?.showNowPlaying() }
+      if PlayerManager.shared.current?.chapters != nil { nowPlaying?.showNowPlaying() }
       completion()
     }
   }
