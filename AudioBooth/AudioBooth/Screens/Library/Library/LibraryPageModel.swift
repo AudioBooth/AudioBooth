@@ -17,6 +17,7 @@ final class LibraryPageModel: LibraryPage.Model {
   private let itemsPerPage: Int = 100
   private var loadTask: Task<Void, Never>?
   private var loadGeneration = 0
+  private var seriesDurations: Task<[String: Double]?, Never>?
 
   init() {
     let preferences = UserPreferences.shared
@@ -119,6 +120,7 @@ final class LibraryPageModel: LibraryPage.Model {
     isLoadingNextPage = false
     currentPage = 0
     hasMorePages = true
+    seriesDurations = nil
     fetched.removeAll()
     items.removeAll()
 
@@ -383,10 +385,12 @@ final class LibraryPageModel: LibraryPage.Model {
       guard generation == loadGeneration else { return }
 
       var newItems = [LibraryView.Item]()
+      var seriesCards = [SeriesCardModel]()
       let ignorePrefix = isRoot && (audiobookshelf.authentication.server?.sortingIgnorePrefix ?? false)
       for book in response.results {
         if let collapsedSeries = book.collapsedSeries {
           let model = SeriesCardModel(collapsedSeries, sortingIgnorePrefix: ignorePrefix)
+          seriesCards.append(model)
           newItems.append(.series(model))
         } else {
           let bookCard: BookCardModel
@@ -415,6 +419,10 @@ final class LibraryPageModel: LibraryPage.Model {
 
       currentPage += 1
 
+      if !seriesCards.isEmpty {
+        Task { await fillSeriesDurations(seriesCards, generation: generation) }
+      }
+
       totalCount = response.total
       hasMorePages = (currentPage * itemsPerPage) < response.total
     } catch {
@@ -433,4 +441,31 @@ final class LibraryPageModel: LibraryPage.Model {
     loadTask = nil
   }
 
+  private func fillSeriesDurations(_ cards: [SeriesCardModel], generation: Int) async {
+    if seriesDurations == nil {
+      seriesDurations = Task { try? await fetchSeriesDurations() }
+    }
+    guard let durations = await seriesDurations?.value, generation == loadGeneration else { return }
+
+    for card in cards {
+      card.duration = durations[card.id]
+    }
+  }
+
+  private func fetchSeriesDurations() async throws -> [String: Double] {
+    let pageSize = 100
+    var durations: [String: Double] = [:]
+    var page = 0
+
+    while true {
+      let response = try await audiobookshelf.series.fetch(limit: pageSize, page: page)
+      for series in response.results {
+        durations[series.id] = series.totalDuration ?? series.books.reduce(0) { $0 + $1.duration }
+      }
+      page += 1
+      if response.results.isEmpty || page * pageSize >= response.total { break }
+    }
+
+    return durations
+  }
 }

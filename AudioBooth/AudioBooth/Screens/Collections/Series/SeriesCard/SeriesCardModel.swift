@@ -25,7 +25,8 @@ final class SeriesCardModel: SeriesCard.Model {
       title: title,
       bookCount: series.books.count,
       bookCovers: Array(bookCovers),
-      progress: progress
+      progress: progress,
+      duration: series.totalDuration ?? series.books.reduce(0) { $0 + $1.duration }
     )
   }
 
