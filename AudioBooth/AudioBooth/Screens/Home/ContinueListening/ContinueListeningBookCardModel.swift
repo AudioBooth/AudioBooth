@@ -19,7 +19,7 @@ final class ContinueListeningBookCardModel: BookCard.Model {
       title: book.title,
       details: nil,
       cover: Cover.Model(
-        url: book.coverURL(),
+        url: (try? LocalBook.fetch(bookID: book.id))?.localCoverURL ?? book.coverURL(),
         title: book.title,
         author: book.authorName,
         progress: MediaProgress.progress(for: book.id)
@@ -46,7 +46,7 @@ final class ContinueListeningBookCardModel: BookCard.Model {
       title: localBook.title,
       details: nil,
       cover: Cover.Model(
-        url: localBook.coverURL,
+        url: localBook.coverURL(),
         title: localBook.title,
         author: localBook.authorNames,
         progress: MediaProgress.progress(for: localBook.bookID)
