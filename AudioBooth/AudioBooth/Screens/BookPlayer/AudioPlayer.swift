@@ -747,7 +747,10 @@ extension LevelingStrength {
 
 extension AVPlayerItem {
   convenience init(url: URL, headers: [String: String]?, preciseTiming: Bool) {
-    var options: [String: Any] = [AVURLAssetPreferPreciseDurationAndTimingKey: preciseTiming]
+    var options: [String: Any] = [:]
+    if preciseTiming {
+      options[AVURLAssetPreferPreciseDurationAndTimingKey] = true
+    }
     if !url.isFileURL, let headers, !headers.isEmpty {
       options["AVURLAssetHTTPHeaderFieldsKey"] = headers
     }
