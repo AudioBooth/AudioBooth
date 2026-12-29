@@ -201,7 +201,7 @@ public final class AuthenticationService: ObservableObject {
       throw Audiobookshelf.AudiobookshelfError.networkError("Server not found")
     }
     server = newServer
-    ImagePipeline.shared = .audioBooth(customHeaders: newServer.customHeaders)
+    ImagePipeline.shared = .audioBooth(server: newServer)
   }
 
   @discardableResult
@@ -278,7 +278,7 @@ public final class AuthenticationService: ObservableObject {
     server.customHeaders = customHeaders
 
     if self.server?.id == serverID {
-      ImagePipeline.shared = .audioBooth(customHeaders: customHeaders)
+      ImagePipeline.shared = .audioBooth(server: server)
     }
 
     var allConnections = connections

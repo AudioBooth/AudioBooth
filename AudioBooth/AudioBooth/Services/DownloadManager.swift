@@ -752,8 +752,10 @@ final class DownloadManager: NSObject, ObservableObject {
 
     let relativePath = Self.coverPath(serverID: serverID, itemID: itemID)
 
+    let request = URLRequest(url: remoteURL, cachePolicy: .reloadIgnoringLocalCacheData)
+
     Task {
-      guard let (data, _) = try? await ImagePipeline.shared.data(for: ImageRequest(url: remoteURL)) else {
+      guard let (data, _) = try? await ImagePipeline.shared.data(for: ImageRequest(urlRequest: request)) else {
         AppLogger.download.error("Failed to fetch cover for item: \(itemID)")
         return
       }

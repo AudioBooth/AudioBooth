@@ -2,6 +2,7 @@ import API
 import AppIntents
 import Logging
 import Models
+import Nuke
 import PlayerIntents
 import RevenueCat
 import UIKit
@@ -33,6 +34,8 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
     UIView.appearance(whenContainedInInstancesOf: [UIAlertController.self]).tintColor = .label
 
     AppLogger.bootstrap()
+
+    ImagePipeline.coverFile = DownloadManager.coverFile
 
     if !ProcessInfo.processInfo.isiOSAppOnMac {
       _ = CrashReporter.shared
