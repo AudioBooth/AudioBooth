@@ -23,6 +23,7 @@ extension NavigationDestination {
     switch self {
     case .book(let id):
       BookDetailsView(model: BookDetailsViewModel(bookID: id))
+        .id(id)
     case .podcast(let id, let episodeID):
       PodcastDetailsView(model: PodcastDetailsViewModel(podcastID: id, episodeID: episodeID))
     case .podcastFeed(let id, let podcastTitle, let coverURL, let feedURL):

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Logged out card - When your server sign-in expires, a card at the top of Home now tells you and lets you log back in (thanks @spawvn)
+- Book details link - Opening `audiobooth://details/<itemID>` now shows a book's details page, so you can link to your books from a web page or a shortcut
 
 ### Changed
 

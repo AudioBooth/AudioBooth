@@ -107,6 +107,11 @@ struct ContentView: View {
         isKeyboardVisible = false
       }
       .handleDeepLinks()
+      .onReceive(DeepLinkManager.shared.$pendingDestination) { destination in
+        if destination != nil {
+          selectedTab = .home
+        }
+      }
       .onChange(of: scenePhase) { _, newPhase in
         if newPhase == .active, preferences.openPlayerOnLaunch, playerManager.current != nil, !isModalPresented {
           playerManager.showFullPlayer()
@@ -207,7 +212,7 @@ struct ContentView: View {
 
   @ViewBuilder
   private var legacyTabView: some View {
-    TabView {
+    TabView(selection: $selectedTab) {
       HomePage(model: HomePageModel())
         .padding(.bottom, 0.5)
         .safeAreaInset(edge: .bottom) { miniPlayer }
@@ -215,6 +220,7 @@ struct ContentView: View {
           Image(systemName: "house")
           Text("Home")
         }
+        .tag(TabSelection.home)
 
       if let current = libraries.current {
         if current.mediaType == .podcast {
@@ -225,6 +231,7 @@ struct ContentView: View {
               Image(systemName: "clock")
               Text("Latest")
             }
+            .tag(TabSelection.latest)
 
           PodcastsRootPage(model: podcastsModel)
             .padding(.bottom, 0.5)
@@ -233,6 +240,7 @@ struct ContentView: View {
               Image(systemName: "antenna.radiowaves.left.and.right")
               Text("Library")
             }
+            .tag(TabSelection.library)
         } else {
           LibraryRootPage(model: libraryModel)
             .padding(.bottom, 0.5)
@@ -241,6 +249,7 @@ struct ContentView: View {
               Image(systemName: "books.vertical.fill")
               Text("Library")
             }
+            .tag(TabSelection.library)
 
           CollectionsRootPage(model: collectionsModel)
             .padding(.bottom, 0.5)
@@ -249,6 +258,7 @@ struct ContentView: View {
               Image(systemName: "square.stack.3d.up.fill")
               Text("Collections")
             }
+            .tag(TabSelection.collections)
         }
 
         DownloadsRootPage()
@@ -258,6 +268,7 @@ struct ContentView: View {
             Image(systemName: "arrow.down.circle.fill")
             Text("Downloads")
           }
+          .tag(TabSelection.downloads)
       }
     }
   }

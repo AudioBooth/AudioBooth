@@ -32,6 +32,7 @@ struct HomePage: View {
   }
 
   @StateObject var model: Model
+  @State private var path = NavigationPath()
   @State private var showingSettings = false
   @State private var showingServerList = false
   @State private var showingServerDetails = false
@@ -39,9 +40,18 @@ struct HomePage: View {
   @State private var didEvaluateStartupPresentation = false
 
   var body: some View {
-    NavigationStack {
+    NavigationStack(path: $path) {
       content
         .navigationDestinations()
+    }
+    .onChange(of: deepLinkManager.pendingDestination, initial: true) { _, destination in
+      guard let destination else { return }
+      deepLinkManager.pendingDestination = nil
+      showingSettings = false
+      showingServerList = false
+      showingServerDetails = false
+      model.reauthenticationModel = nil
+      path = NavigationPath([destination])
     }
   }
 

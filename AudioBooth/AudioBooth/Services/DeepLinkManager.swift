@@ -7,6 +7,7 @@ class DeepLinkManager: ObservableObject {
   static let shared = DeepLinkManager()
 
   @Published var pendingExportConnection: ExportConnection?
+  @Published var pendingDestination: NavigationDestination?
   @Published private(set) var isImportingConnection = false
 
   private init() {}
@@ -22,6 +23,8 @@ class DeepLinkManager: ObservableObject {
       handlePlayDeepLink(components)
     case "open":
       handleOpenDeepLink(components)
+    case "details":
+      handleDetailsDeepLink(components)
     case "connection":
       handleConnectionDeepLink(url)
     default:
@@ -45,6 +48,18 @@ class DeepLinkManager: ObservableObject {
     Task {
       await playerManager.open(bookID)
     }
+  }
+
+  private func handleDetailsDeepLink(_ components: URLComponents) {
+    let bookID = String(components.path.dropFirst())
+    guard !bookID.isEmpty, Audiobookshelf.shared.authentication.isAuthenticated else { return }
+
+    let playerManager = PlayerManager.shared
+    playerManager.isShowingFullPlayer = false
+    playerManager.isQueuePresented = false
+    playerManager.reader = nil
+
+    pendingDestination = .book(id: bookID)
   }
 
   private func handleConnectionDeepLink(_ url: URL) {
