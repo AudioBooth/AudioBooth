@@ -95,6 +95,19 @@ final class HomePageModel: HomePage.Model {
     Audiobookshelf.shared.libraries.current = library
   }
 
+  override func onReauthenticateTapped() {
+    guard let server = Audiobookshelf.shared.authentication.server else { return }
+
+    let authenticationModel = AuthenticationViewModel(server: server)
+    authenticationModel.onAuthenticationSuccess = { [weak self] in
+      Task {
+        await self?.refresh()
+      }
+    }
+
+    reauthenticationModel = authenticationModel
+  }
+
   override func onPreferencesChanged() {
     rebuildSections()
     if let current = dailyGoal?.current {

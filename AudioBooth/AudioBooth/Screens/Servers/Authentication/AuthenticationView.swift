@@ -144,13 +144,14 @@ struct AuthenticationView: View {
 
 extension AuthenticationView {
   @Observable
-  class Model: ObservableObject {
+  class Model: ObservableObject, Identifiable {
     enum AuthenticationMethod: CaseIterable, Hashable {
       case usernamePassword
       case oidc
       case apiKey
     }
 
+    let id = UUID()
     var isLoading: Bool
     var username: String
     var password: String
