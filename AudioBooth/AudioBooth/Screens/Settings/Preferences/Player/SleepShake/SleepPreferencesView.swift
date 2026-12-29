@@ -85,23 +85,23 @@ struct SleepPreferencesView: View {
             }
             .listRowBackground(theme.colors.background.card)
           }
-
-          Picker(selection: $preferences.timerFadeOut) {
-            ForEach(fadeOptions, id: \.self) { value in
-              Text(fadeLabel(value)).tag(value)
-            }
-          } label: {
-            VStack(alignment: .leading, spacing: 2) {
-              Text("Audio Fade Out")
-                .font(.subheadline)
-                .fontWeight(.medium)
-              Text("Gentle fade before stopping")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            }
-          }
-          .listRowBackground(theme.colors.background.card)
         }
+
+        Picker(selection: $preferences.timerFadeOut) {
+          ForEach(fadeOptions, id: \.self) { value in
+            Text(fadeLabel(value)).tag(value)
+          }
+        } label: {
+          VStack(alignment: .leading, spacing: 2) {
+            Text("Audio Fade Out")
+              .font(.subheadline)
+              .fontWeight(.medium)
+            Text("Gentle fade before stopping")
+              .font(.caption)
+              .foregroundStyle(.secondary)
+          }
+        }
+        .listRowBackground(theme.colors.background.card)
 
         VStack(alignment: .leading, spacing: 12) {
           Text("Playback Pause Behavior")
