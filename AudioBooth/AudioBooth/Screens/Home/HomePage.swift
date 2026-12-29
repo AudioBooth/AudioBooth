@@ -5,7 +5,6 @@ import SwiftUI
 
 struct HomePage: View {
   @Environment(\.appTheme) var theme
-  @Environment(\.reauthenticate) private var reauthenticate
   @ObservedObject private var authentication = Audiobookshelf.shared.authentication
   @ObservedObject private var libraries = Audiobookshelf.shared.libraries
   @ObservedObject private var preferences = UserPreferences.shared
@@ -49,6 +48,10 @@ struct HomePage: View {
   var content: some View {
     ScrollView {
       VStack(spacing: 24) {
+        if authentication.server?.status == .authenticationError {
+          reauthenticationCard
+        }
+
         if let error = model.error {
           Text(error)
             .font(.subheadline)
@@ -148,10 +151,27 @@ struct HomePage: View {
       }
       .displaySheetScaled()
     }
+    .sheet(item: $model.reauthenticationModel) { reauthenticationModel in
+      NavigationStack {
+        AuthenticationPage(model: reauthenticationModel)
+          .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+              Button {
+                model.reauthenticationModel = nil
+              } label: {
+                Label("Close", systemImage: "xmark")
+              }
+              .tint(.primary)
+            }
+          }
+      }
+      .displaySheetScaled()
+    }
     .onChange(of: deepLinkManager.isImportingConnection) { _, isImporting in
       if isImporting {
         showingOnboarding = false
         showingServerList = false
+        model.reauthenticationModel = nil
       }
     }
     .onAppear {
@@ -165,15 +185,11 @@ struct HomePage: View {
       }
       model.onAppear()
     }
-    .onChange(of: authentication.server?.status) { old, new in
-      if old == .authenticationError, new == .connected {
-        Task { await model.refresh() }
-      }
-    }
     .onChange(of: libraries.current) { _, new in
       showingServerList = false
       showingServerDetails = false
       showingOnboarding = false
+      model.reauthenticationModel = nil
       model.onReset(new != nil)
     }
     .onChange(of: preferences.homeSections) { _, _ in
@@ -189,6 +205,40 @@ struct HomePage: View {
 
   private func spokenMinutes(_ seconds: TimeInterval) -> String {
     Duration.seconds(seconds).formatted(.units(allowed: [.minutes], width: .wide))
+  }
+
+  private var reauthenticationCard: some View {
+    HStack(alignment: .top, spacing: 12) {
+      Image(systemName: "exclamationmark.triangle.fill")
+        .font(.title3)
+        .foregroundStyle(.orange)
+        .accessibilityHidden(true)
+
+      VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 4) {
+          Text("Authentication Required")
+            .font(.headline)
+
+          Text("You have been logged out. Log in again to keep streaming and syncing your progress.")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+
+        Button("Re-authenticate", action: model.onReauthenticateTapped)
+          .buttonStyle(.borderedProminent)
+      }
+    }
+    .padding()
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(theme.colors.background.card)
+    .clipShape(.rect(cornerRadius: 8))
+    .overlay {
+      RoundedRectangle(cornerRadius: 8)
+        .stroke(.secondary.opacity(0.3), lineWidth: 2)
+    }
+    .padding(.horizontal)
+    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
   }
 
   private var emptyState: some View {
@@ -419,16 +469,6 @@ extension HomePage {
   var serverMenuToolbarItem: some ToolbarContent {
     ToolbarItem(placement: .topBarLeading) {
       Menu {
-        if authentication.server?.status == .authenticationError {
-          Button {
-            reauthenticate()
-          } label: {
-            Label("Re-authenticate", systemImage: "arrow.clockwise")
-          }
-
-          Divider()
-        }
-
         if authentication.isAuthenticated {
           ForEach(model.availableLibraries) { library in
             if library.id == libraries.current?.id {
@@ -530,12 +570,14 @@ extension HomePage {
     var sections: [Section]
     var dailyGoal: (current: Double, goal: Int)?
     var availableLibraries: [LibraryItem]
+    var reauthenticationModel: AuthenticationView.Model?
 
     func onAppear() {}
     func refresh() async {}
     func onReset(_ shouldRefresh: Bool) {}
     func onPreferencesChanged() {}
     func onLibrarySelected(_ id: String) {}
+    func onReauthenticateTapped() {}
 
     init(
       isLoading: Bool = false,

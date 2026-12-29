@@ -74,7 +74,6 @@ struct ContentView: View {
           readerView(reader)
             .environment(\.appColorScheme, colorScheme)
         }
-        .handleReauthentication(of: server, isEnabled: playerManager.openReader == nil)
       }
       .fullScreenCover(item: readerBinding(abovePlayer: false), content: readerView)
       .adaptivePresentation(isPresented: $playerManager.isQueuePresented) {
@@ -108,19 +107,11 @@ struct ContentView: View {
         isKeyboardVisible = false
       }
       .handleDeepLinks()
-      .handleReauthentication(
-        of: server,
-        isEnabled: !playerManager.isShowingFullPlayer && playerManager.openReader == nil
-      )
       .onChange(of: scenePhase) { _, newPhase in
         if newPhase == .active, preferences.openPlayerOnLaunch, playerManager.current != nil, !isModalPresented {
           playerManager.showFullPlayer()
         }
       }
-  }
-
-  private var server: Server? {
-    Audiobookshelf.shared.authentication.server
   }
 
   private func readerBinding(abovePlayer: Bool) -> Binding<EbookReaderView.Model?> {
