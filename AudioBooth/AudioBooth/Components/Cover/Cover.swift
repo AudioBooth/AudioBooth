@@ -1,4 +1,5 @@
 import Combine
+import Nuke
 import NukeUI
 import SwiftUI
 
@@ -8,6 +9,9 @@ struct Cover: View {
   let size: Size
 
   @ObservedObject private var preferences = UserPreferences.shared
+
+  @State private var failedAttempts = 0
+  @State private var reloadID = 0
 
   init(model: Model, style: Style = .standard, size: Size = .medium) {
     self.model = model
@@ -35,6 +39,9 @@ struct Cover: View {
         placeholder
       }
     }
+    .onCompletion { result in
+      failedAttempts = result.isRetryableFailure ? failedAttempts + 1 : 0
+    }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .aspectRatio(effectiveStyle == .standard ? 1 : nil, contentMode: .fit)
     .background {
@@ -59,6 +66,14 @@ struct Cover: View {
         .strokeBorder(Color.gray.opacity(0.6), lineWidth: preferences.cardCoverBorderWidth.value)
     }
     .id(model.url)
+    .id(reloadID)
+    .task(id: failedAttempts) {
+      guard (1...3).contains(failedAttempts) else { return }
+      try? await Task.sleep(for: .seconds(1 << failedAttempts))
+      guard !Task.isCancelled else { return }
+      reloadID += 1
+    }
+    .onChange(of: model.url) { failedAttempts = 0 }
   }
 
   @ViewBuilder
@@ -103,6 +118,14 @@ struct Cover: View {
           .frame(width: 20, height: 20)
       }
     }
+  }
+}
+
+extension Result where Success == ImageResponse, Failure == Error {
+  fileprivate var isRetryableFailure: Bool {
+    guard case .failure(ImagePipeline.Error.dataLoadingFailed(let error)) = self else { return false }
+    if case DataLoader.Error.statusCodeUnacceptable(let code) = error { return code >= 500 }
+    return true
   }
 }
 
