@@ -229,6 +229,10 @@ final class BookPlayerModel: BookPlayer.Model {
     if sessionManager.current == nil {
       AppLogger.player.warning("Session was closed, recreating and reloading player")
 
+      if hasSeekedSincePlayback {
+        pendingSeekTime = mediaProgress.currentTime
+      }
+
       pendingPlay = true
       Task {
         do {
@@ -246,6 +250,7 @@ final class BookPlayerModel: BookPlayer.Model {
           AppLogger.player.error("Failed to recreate session: \(error)")
           isLoading = false
           pendingPlay = false
+          pendingSeekTime = nil
           guard playerManager.current === self else { return }
           Toast(error: "Couldn't reconnect. Please try again.").show()
         }
@@ -665,6 +670,13 @@ extension BookPlayerModel {
 
 extension BookPlayerModel {
   private var isCasting: Bool { CastPlaybackController.isConnected }
+
+  private var hasSeekedSincePlayback: Bool {
+    let moves: [PlaybackHistory.ActionType] = [.play, .pause, .seek, .chapter, .sync]
+    let history = (try? PlaybackHistory.fetch(itemID: id)) ?? []
+    let lastMove = history.first { moves.contains($0.action) }?.action
+    return lastMove == .seek || lastMove == .chapter
+  }
 
   private func setupSession(forceTranscode: Bool) async throws {
     item = try await sessionManager.ensureSession(

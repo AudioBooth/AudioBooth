@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cover loading - Covers that fail to load because of a connection or server error are now retried (thanks @dangitall)
 - Downloaded covers - Downloaded books now show their saved cover, even when the server's cover can't be loaded
 - WAV, AIFF and CAF streaming - Fixed playback failing to start for these formats (thanks @dangitall)
+- Seeking after a long pause - Fixed playback jumping back to the old position when you seek backward after a long pause and press play
 
 ## [1.15.0]
 
