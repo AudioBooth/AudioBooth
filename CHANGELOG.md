@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WAV, AIFF and CAF streaming - Fixed playback failing to start for these formats (thanks @dangitall)
 - Seeking after a long pause - Fixed playback jumping back to the old position when you seek backward after a long pause and press play
 - Player progress and timer - Moved to the edges of the page, so the progress no longer overlaps portrait covers on iPad
+- Progress sync - Pull to refresh on Home now also sends unsynced listening, and reading an ebook no longer hides newer listening from another device
 
 ## [1.15.0]
 

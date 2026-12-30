@@ -175,6 +175,17 @@ extension MediaProgress {
       isFinished = apiProgress.isFinished
       finishedAt = remoteFinishedAt
       lastUpdate = remoteLastUpdate
+    } else if !isFinished, remoteLastUpdate > lastPlayedAt, remoteCurrentTime > currentTime {
+      PlaybackHistory.record(
+        itemID: bookID,
+        action: .sync,
+        position: remoteCurrentTime
+      )
+
+      lastPlayedAt = remoteLastUpdate
+      currentTime = remoteCurrentTime
+      progress = remoteProgress
+      isFinished = apiProgress.isFinished
     }
   }
 

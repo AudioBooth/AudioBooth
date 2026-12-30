@@ -65,6 +65,8 @@ final class HomePageModel: HomePage.Model {
   }
 
   override func refresh() async {
+    SessionManager.shared.syncUnsyncedSessions(resetBackoff: true)
+
     if Audiobookshelf.shared.libraries.current != nil {
       _ = try? await Audiobookshelf.shared.filterData.fetch()
     }
