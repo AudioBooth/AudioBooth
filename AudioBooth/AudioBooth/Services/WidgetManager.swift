@@ -93,7 +93,12 @@ final class WidgetManager {
         UserPreferences.shared.timeRemainingAdjustsWithSpeed,
         forKey: "timeRemainingAdjustsWithSpeed"
       )
-      for kind in ["AudioBoothWidget", "AudioBoothLockscreenCircular", "AudioBoothLockscreenBook"] {
+      for kind in [
+        "AudioBoothWidget",
+        "ContinueListeningWidget",
+        "AudioBoothLockscreenCircular",
+        "AudioBoothLockscreenBook",
+      ] {
         WidgetCenter.shared.reloadTimelines(ofKind: kind)
       }
     }

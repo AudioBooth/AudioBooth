@@ -20,6 +20,8 @@ struct AudioBoothWidgetEntry: TimelineEntry {
 }
 
 struct AudioBoothWidgetProvider: TimelineProvider {
+  var isContinueListening = false
+
   func placeholder(in context: Context) -> AudioBoothWidgetEntry {
     AudioBoothWidgetEntry(
       date: Date(),
@@ -56,11 +58,18 @@ struct AudioBoothWidgetProvider: TimelineProvider {
       .flatMap { try? JSONDecoder().decode(PlaybackState.self, from: $0) }
 
     var coverImage: UIImage?
-    if family == .systemSmall || family == .systemMedium, let coverURL = playbackState?.coverURL {
+    if !isContinueListening, family == .systemSmall || family == .systemMedium,
+      let coverURL = playbackState?.coverURL
+    {
       coverImage = await loadCover(from: coverURL, pixelSize: 360)
     }
 
-    let (recentBooks, recentBookImages) = await fetchRecentBooks(loadImages: family == .systemLarge)
+    let (recentBooks, recentBookImages) =
+      if isContinueListening {
+        await fetchRecentBooks(limit: 3, imageSize: 300)
+      } else {
+        await fetchRecentBooks(imageSize: family == .systemLarge ? 150 : nil)
+      }
 
     return AudioBoothWidgetEntry(
       date: Date(),
@@ -72,25 +81,28 @@ struct AudioBoothWidgetProvider: TimelineProvider {
   }
 
   @MainActor
-  private func fetchRecentBooks(loadImages: Bool) async -> ([BookListEntry], [String: UIImage]) {
+  private func fetchRecentBooks(
+    limit: Int = 5,
+    imageSize: Int?
+  ) async -> ([BookListEntry], [String: UIImage]) {
     let sharedDefaults = UserDefaults.appGroup
 
     guard let data = sharedDefaults.data(forKey: "recentBooks"),
-      let books = try? JSONDecoder().decode([BookListEntry].self, from: data)
+      let books = try? JSONDecoder().decode([BookListEntry].self, from: data).prefix(limit)
     else {
       return ([], [:])
     }
 
-    guard loadImages else { return (books, [:]) }
+    guard let imageSize else { return (Array(books), [:]) }
 
     var images: [String: UIImage] = [:]
 
     for book in books {
       guard let coverURL = book.coverURL else { continue }
-      images[book.bookID] = await loadCover(from: coverURL, pixelSize: 150)
+      images[book.bookID] = await loadCover(from: coverURL, pixelSize: imageSize)
     }
 
-    return (books, images)
+    return (Array(books), images)
   }
 
   @MainActor

@@ -1,6 +1,4 @@
-import AppIntents
 import Models
-import PlayerIntents
 import SwiftUI
 import WidgetKit
 
@@ -65,26 +63,9 @@ struct BookRow: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
 
-      Group {
-        if let playbackState = entry.playbackState,
-          playbackState.bookID == book.bookID,
-          playbackState.isPlaying
-        {
-          Button(intent: PausePlaybackIntent()) {
-            Image(systemName: "pause.circle.fill")
-              .font(.system(size: 32))
-              .foregroundStyle(.white)
-          }
-          .buttonStyle(.plain)
-        } else {
-          Button(intent: PlayBookIntent(bookID: book.bookID)) {
-            Image(systemName: "play.circle.fill")
-              .font(.system(size: 32))
-              .foregroundStyle(.white)
-          }
-          .buttonStyle(.plain)
-        }
-      }
+      BookPlaybackButton(entry: entry, book: book)
+        .font(.system(size: 32))
+        .foregroundStyle(.white)
     }
   }
 }

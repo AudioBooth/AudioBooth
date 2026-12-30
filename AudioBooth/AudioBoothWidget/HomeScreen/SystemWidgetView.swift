@@ -14,40 +14,36 @@ struct SystemWidgetView: View {
           SmallWidgetView(entry: entry, playbackState: playbackState)
             .widgetURL(URL(string: "audiobooth://open/\(playbackState.bookID)"))
         } else {
-          emptyStateView
+          WidgetEmptyStateView()
         }
       case .systemMedium:
         if let playbackState = entry.playbackState {
           MediumWidgetView(entry: entry, playbackState: playbackState)
             .widgetURL(URL(string: "audiobooth://open/\(playbackState.bookID)"))
         } else {
-          emptyStateView
+          WidgetEmptyStateView()
         }
       case .systemLarge:
         if !entry.recentBooks.isEmpty {
           LargeWidgetView(entry: entry, books: entry.recentBooks)
         } else {
-          emptyStateView
+          WidgetEmptyStateView()
         }
       default:
         if let playbackState = entry.playbackState {
           SmallWidgetView(entry: entry, playbackState: playbackState)
             .widgetURL(URL(string: "audiobooth://open/\(playbackState.bookID)"))
         } else {
-          emptyStateView
+          WidgetEmptyStateView()
         }
       }
     }
-    .containerBackground(for: .widget) {
-      LinearGradient(
-        colors: [Color.black.opacity(0.8), Color.black.opacity(0.95)],
-        startPoint: .top,
-        endPoint: .bottom
-      )
-    }
+    .homeScreenWidgetBackground()
   }
+}
 
-  private var emptyStateView: some View {
+struct WidgetEmptyStateView: View {
+  var body: some View {
     VStack(spacing: 8) {
       Image(systemName: "book.circle")
         .font(.system(size: 30))
@@ -58,6 +54,18 @@ struct SystemWidgetView: View {
     }
     .containerBackground(for: .widget) {
       Color.clear
+    }
+  }
+}
+
+extension View {
+  func homeScreenWidgetBackground() -> some View {
+    containerBackground(for: .widget) {
+      LinearGradient(
+        colors: [Color.black.opacity(0.8), Color.black.opacity(0.95)],
+        startPoint: .top,
+        endPoint: .bottom
+      )
     }
   }
 }

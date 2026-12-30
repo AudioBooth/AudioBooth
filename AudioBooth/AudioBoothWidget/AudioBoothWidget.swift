@@ -5,6 +5,7 @@ import WidgetKit
 struct AudioBoothWidgetBundle: WidgetBundle {
   var body: some Widget {
     AudioBoothWidget()
+    ContinueListeningWidget()
     AudioBoothLockscreenPlaybackWidget()
     AudioBoothLockscreenBookWidget()
     DailyGoalWidget()
@@ -24,6 +25,19 @@ struct AudioBoothWidget: Widget {
     .configurationDisplayName("Now Playing")
     .description("Shows your currently playing audiobook or recent books")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+  }
+}
+
+struct ContinueListeningWidget: Widget {
+  let kind: String = "ContinueListeningWidget"
+
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: AudioBoothWidgetProvider(isContinueListening: true)) { entry in
+      ContinueListeningWidgetView(entry: entry)
+    }
+    .configurationDisplayName("Continue Listening")
+    .description("Resume one of your recent books")
+    .supportedFamilies([.systemMedium])
   }
 }
 
