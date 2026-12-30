@@ -8,6 +8,7 @@ public final class PlaybackHistory {
   public var actionType: String
   public var title: String?
   public var position: TimeInterval
+  public var fromPosition: TimeInterval?
   public var timestamp: Date
 
   public init(
@@ -16,6 +17,7 @@ public final class PlaybackHistory {
     actionType: ActionType,
     title: String?,
     position: TimeInterval,
+    fromPosition: TimeInterval? = nil,
     timestamp: Date = Date()
   ) {
     self.id = id
@@ -23,6 +25,7 @@ public final class PlaybackHistory {
     self.actionType = actionType.rawValue
     self.title = title
     self.position = position
+    self.fromPosition = fromPosition
     self.timestamp = timestamp
   }
 
@@ -62,17 +65,20 @@ extension PlaybackHistory {
     itemID: String,
     action: ActionType,
     title: String? = nil,
-    position: TimeInterval
+    position: TimeInterval,
+    from fromPosition: TimeInterval? = nil
   ) {
     let context = ModelContextProvider.shared.context
 
     if let lastEntry,
       lastEntry.itemID == itemID,
       lastEntry.action == action,
+      lastEntry.fromPosition != position,
       Date().timeIntervalSince(lastEntry.timestamp) < 10
     {
       lastEntry.title = title
       lastEntry.position = position
+      lastEntry.fromPosition = lastEntry.fromPosition ?? fromPosition
       lastEntry.timestamp = Date()
       try? context.save()
       return
@@ -82,7 +88,8 @@ extension PlaybackHistory {
       itemID: itemID,
       actionType: action,
       title: title,
-      position: position
+      position: position,
+      fromPosition: fromPosition
     )
     context.insert(entry)
     try? context.save()

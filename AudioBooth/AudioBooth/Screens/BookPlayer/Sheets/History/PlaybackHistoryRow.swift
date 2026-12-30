@@ -15,15 +15,29 @@ struct PlaybackHistoryRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .fontWeight(.medium)
 
-      Text(formatDuration(model.position))
+      positions
         .monospacedDigit()
         .foregroundStyle(.secondary)
     }
     .font(.callout)
   }
 
-  private func formatDuration(_ seconds: Double) -> String {
-    Duration.seconds(seconds).formatted(.time(pattern: .hourMinuteSecond(padHourToLength: 2)))
+  @ViewBuilder
+  private var positions: some View {
+    let position = model.position.formattedPosition
+
+    if let fromPosition = model.fromPosition?.formattedPosition {
+      VStack(spacing: 2) {
+        Text(verbatim: position)
+        Image(systemName: "arrow.up")
+          .font(.caption2)
+        Text(verbatim: fromPosition)
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text(verbatim: "\(fromPosition) → \(position)"))
+    } else {
+      Text(verbatim: position)
+    }
   }
 }
 
@@ -33,6 +47,7 @@ extension PlaybackHistoryRow {
     let actionType: PlaybackHistory.ActionType
     let title: String?
     let position: TimeInterval
+    let fromPosition: TimeInterval?
     let timestamp: Date
 
     init(
@@ -40,12 +55,14 @@ extension PlaybackHistoryRow {
       actionType: PlaybackHistory.ActionType,
       title: String? = nil,
       position: TimeInterval,
+      fromPosition: TimeInterval? = nil,
       timestamp: Date
     ) {
       self.id = id
       self.actionType = actionType
       self.title = title
       self.position = position
+      self.fromPosition = fromPosition
       self.timestamp = timestamp
     }
 
@@ -54,6 +71,7 @@ extension PlaybackHistoryRow {
       self.actionType = history.action
       self.title = history.title
       self.position = history.position
+      self.fromPosition = history.fromPosition
       self.timestamp = history.timestamp
     }
   }
@@ -104,7 +122,7 @@ extension PlaybackHistory.ActionType {
   List {
     PlaybackHistoryRow(model: .init(actionType: .play, position: 10000, timestamp: Date()))
     PlaybackHistoryRow(model: .init(actionType: .pause, position: 20000, timestamp: Date()))
-    PlaybackHistoryRow(model: .init(actionType: .seek, position: 30000, timestamp: Date()))
+    PlaybackHistoryRow(model: .init(actionType: .seek, position: 30000, fromPosition: 25000, timestamp: Date()))
     PlaybackHistoryRow(model: .init(actionType: .sync, position: 40000, timestamp: Date()))
     PlaybackHistoryRow(model: .init(actionType: .chapter, position: 50000, timestamp: Date()))
     PlaybackHistoryRow(model: .init(actionType: .timerStarted, position: 60000, timestamp: Date()))

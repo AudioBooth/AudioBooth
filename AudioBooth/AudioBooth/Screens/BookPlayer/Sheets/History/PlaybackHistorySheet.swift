@@ -59,6 +59,23 @@ struct PlaybackHistorySheet: View {
               .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .confirmationDialog(
+              "Go To",
+              isPresented: Binding(
+                get: { model.selectedEntry?.id == entry.id },
+                set: { if !$0 { model.selectedEntry = nil } }
+              ),
+              titleVisibility: .hidden
+            ) {
+              Button("After: \(entry.position.formattedPosition)") {
+                model.onPositionSelected(entry.position)
+              }
+              if let fromPosition = entry.fromPosition {
+                Button("Before: \(fromPosition.formattedPosition)") {
+                  model.onPositionSelected(fromPosition)
+                }
+              }
+            }
           }
         }
       }
@@ -73,9 +90,11 @@ extension PlaybackHistorySheet {
     var isPresented: Bool
     var sections: [Section]
     var title: String
+    var selectedEntry: PlaybackHistoryRow.Model?
 
     func onAppear() {}
     func onEntryTapped(_ entry: PlaybackHistoryRow.Model) {}
+    func onPositionSelected(_ position: TimeInterval) {}
 
     init(
       isPresented: Bool = false,
@@ -102,7 +121,7 @@ extension PlaybackHistorySheet.Model {
     let now = Date()
     let todayEntries: [PlaybackHistoryRow.Model] = [
       .init(actionType: .pause, position: 23448, timestamp: now.addingTimeInterval(-60)),
-      .init(actionType: .seek, position: 23443, timestamp: now.addingTimeInterval(-65)),
+      .init(actionType: .seek, position: 23443, fromPosition: 21600, timestamp: now.addingTimeInterval(-65)),
       .init(actionType: .play, position: 12971, timestamp: now.addingTimeInterval(-3600)),
       .init(actionType: .seek, position: 23443, timestamp: now.addingTimeInterval(-3660)),
       .init(actionType: .seek, position: 18306, timestamp: now.addingTimeInterval(-3720)),

@@ -626,6 +626,7 @@ extension BookPlayerModel {
       return
     }
 
+    let fromTime = mediaProgress.currentTime
     positionedAt = Date()
     moveProgress(to: time)
 
@@ -634,7 +635,7 @@ extension BookPlayerModel {
     if player.isPlaying, let model = self.playbackProgress as? PlaybackProgressViewModel {
       model.updateProgress()
     }
-    PlaybackHistory.record(itemID: id, action: .seek, position: time)
+    PlaybackHistory.record(itemID: id, action: .seek, position: time, from: fromTime)
   }
 
   func moveProgress(to time: TimeInterval) {

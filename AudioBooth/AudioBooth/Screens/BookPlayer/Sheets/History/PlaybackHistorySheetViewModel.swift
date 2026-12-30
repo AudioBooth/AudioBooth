@@ -16,7 +16,15 @@ final class PlaybackHistorySheetViewModel: PlaybackHistorySheet.Model {
   }
 
   override func onEntryTapped(_ entry: PlaybackHistoryRow.Model) {
-    onSeek(entry.position)
+    if entry.fromPosition != nil {
+      selectedEntry = entry
+    } else {
+      onPositionSelected(entry.position)
+    }
+  }
+
+  override func onPositionSelected(_ position: TimeInterval) {
+    onSeek(position)
     isPresented = false
   }
 
