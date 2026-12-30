@@ -316,52 +316,27 @@ extension StatsPageView {
   private var libraryCardsSection: some View {
     if let library = model.library {
       VStack(alignment: .leading, spacing: 8) {
-        HStack {
-          Text("Library")
-            .font(.subheadline.weight(.semibold))
-
-          Spacer()
-
-          Text("\(library.backlogCount) of ^[\(library.itemCount) book](inflect: true) not finished")
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 4)
+        Text("Library")
+          .font(.subheadline.weight(.semibold))
+          .padding(.horizontal, 4)
 
         HStack(spacing: 10) {
           statCard(
             icon: "books.vertical",
             iconColor: Color(red: 0.36, green: 0.55, blue: 0.40),
-            value: hoursText(library.duration),
-            label: "Total"
+            value: library.itemCount.formatted(),
+            label: "Books"
           )
 
           statCard(
-            icon: "hourglass",
+            icon: "clock",
             iconColor: Color(red: 0.85, green: 0.55, blue: 0.20),
-            value: hoursText(library.displayedBacklog),
-            label: "Backlog"
-          )
-
-          statCard(
-            icon: "flag.checkered",
-            iconColor: Color(red: 0.78, green: 0.33, blue: 0.33),
-            value: daysToFinishText(library),
-            label: "Days to Finish"
+            value: Duration.seconds(library.duration).formatted(.units(allowed: [.hours], width: .narrow)),
+            label: "Total"
           )
         }
       }
     }
-  }
-
-  private func hoursText(_ seconds: Double) -> String {
-    Duration.seconds(seconds).formatted(.units(allowed: [.hours], width: .narrow))
-  }
-
-  private func daysToFinishText(_ library: Model.LibraryTotals) -> String {
-    guard dailyAverageSeconds > 0 else { return "–" }
-    let days = library.backlogClockTime / dailyAverageSeconds
-    return Int(days.rounded(.up)).formatted()
   }
 
   private var dailyAverageSeconds: Double {
@@ -670,13 +645,6 @@ extension StatsPageView {
     struct LibraryTotals {
       let itemCount: Int
       let duration: Double
-      let backlogCount: Int
-      let backlogDuration: Double
-      let playbackSpeed: Double
-      let adjustsWithSpeed: Bool
-
-      var backlogClockTime: Double { backlogDuration / max(playbackSpeed, 0.1) }
-      var displayedBacklog: Double { adjustsWithSpeed ? backlogClockTime : backlogDuration }
     }
 
     struct SessionData: Identifiable {
@@ -784,11 +752,7 @@ extension StatsPageView.Model {
       ],
       library: .init(
         itemCount: 34,
-        duration: 1_666_176,
-        backlogCount: 15,
-        backlogDuration: 922_000,
-        playbackSpeed: 1.0,
-        adjustsWithSpeed: true
+        duration: 1_666_176
       )
     )
   }
