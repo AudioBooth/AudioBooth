@@ -293,6 +293,24 @@ extension PlayerManager: PlayerManagerProtocol {
     await start(bookID, autoPlay: false)
   }
 
+  func play(episodeID: String, podcastID: String, at time: TimeInterval?) async throws {
+    let deadline = Date.now.addingTimeInterval(20)
+    await start(episodeID: episodeID, podcastID: podcastID, autoPlay: true, startTime: time)
+
+    while current?.id == episodeID, !isPlaying, !Task.isCancelled, Date.now < deadline {
+      try? await Task.sleep(for: .milliseconds(200))
+    }
+
+    guard current?.id == episodeID else {
+      throw ResumePlaybackError.couldNotStart
+    }
+
+    guard isPlaying else {
+      pause()
+      throw ResumePlaybackError.couldNotStart
+    }
+  }
+
   func open(episodeID: String, podcastID: String) async {
     await start(episodeID: episodeID, podcastID: podcastID, autoPlay: false)
   }
@@ -344,7 +362,12 @@ extension PlayerManager: PlayerManagerProtocol {
     return isAudiobook ? .player : nil
   }
 
-  private func start(episodeID: String, podcastID: String, autoPlay: Bool) async {
+  private func start(
+    episodeID: String,
+    podcastID: String,
+    autoPlay: Bool,
+    startTime: TimeInterval? = nil
+  ) async {
     if current?.id != episodeID {
       if let localEpisode = try? LocalEpisode.fetch(episodeID: episodeID) {
         setCurrent(localEpisode)
@@ -364,6 +387,10 @@ extension PlayerManager: PlayerManagerProtocol {
           return
         }
       }
+    }
+
+    if let startTime, let player = current as? BookPlayerModel {
+      player.seekToTime(startTime)
     }
 
     if autoPlay {

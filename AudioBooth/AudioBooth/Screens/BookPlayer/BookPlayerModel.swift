@@ -678,6 +678,8 @@ extension BookPlayerModel {
 
     if let pendingSeekTime {
       moveProgress(to: pendingSeekTime)
+      mediaProgress.lastUpdate = Date()
+      positionedAt = Date()
       self.pendingSeekTime = nil
       AppLogger.player.info("Using pending seek time: \(pendingSeekTime)s")
     }

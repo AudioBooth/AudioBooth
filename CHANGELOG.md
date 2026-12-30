@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Undo a seek - Playback history now shows where you were before a seek or chapter change, and lets you go back to it
 - Logged out card - When your server sign-in expires, a card at the top of Home now tells you and lets you log back in (thanks @spawvn)
 - Book details link - Opening `audiobooth://details/<itemID>` now shows a book's details page, so you can link to your books from a web page or a shortcut
+- Play podcast episode shortcut - A new Shortcuts action plays a specific podcast episode from its ID, with an optional start time
 
 ### Changed
 
