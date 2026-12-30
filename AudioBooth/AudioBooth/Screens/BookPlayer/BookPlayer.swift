@@ -386,6 +386,12 @@ struct BookPlayer: View {
         TranscriptToggle(model: transcript)
       }
     }
+    .frame(maxWidth: .infinity)
+    .overlay(alignment: .top) {
+      if transcript?.isShown != true {
+        ArtworkBadges(model: model)
+      }
+    }
   }
 
   private func landscapeLayout(artworkWidth: CGFloat?) -> some View {

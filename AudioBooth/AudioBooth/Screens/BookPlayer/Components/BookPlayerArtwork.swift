@@ -18,17 +18,25 @@ extension BookPlayer {
           .shadow(color: .black.opacity(0.5), radius: 20, x: 0, y: 10)
       }
       .accessibilityLabel("Book details")
-      .overlay(alignment: .topLeading) {
+      .buttonStyle(.plain)
+    }
+  }
+
+  struct ArtworkBadges: View {
+    @ObservedObject var model: Model
+
+    var body: some View {
+      HStack(alignment: .top) {
         let progress = model.playbackProgress.totalProgress.formatted(.percent.precision(.fractionLength(0)))
         badge(text: Text(progress), accessibilityLabel: progress)
-      }
-      .overlay(alignment: .topTrailing) {
+
+        Spacer()
+
         VStack(alignment: .trailing, spacing: 6) {
           timerOverlay
           alarmOverlay
         }
       }
-      .buttonStyle(.plain)
     }
 
     @ViewBuilder
