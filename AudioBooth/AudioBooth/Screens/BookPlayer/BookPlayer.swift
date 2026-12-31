@@ -72,6 +72,7 @@ struct BookPlayer: View {
       }
       .animation(.easeInOut, value: model.isLocked)
       .animation(.easeInOut, value: model.positionSyncMessage)
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
       .orientationLock(supportedOrientations)
       .task(id: model.id) { model.onAppear() }
       .toolbar {

@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Player progress and timer - Moved to the edges of the page, so the progress no longer overlaps portrait covers on iPad
 - Progress sync - Pull to refresh on Home now also sends unsynced listening, and reading an ebook no longer hides newer listening from another device
 - Synced transcripts - Fixed the current line moving around, freezing while you scroll, and skipping ahead when you tap the bottom of the screen
+- Player text size - The largest accessibility text sizes no longer break the player layout
 
 ## [1.15.0]
 
