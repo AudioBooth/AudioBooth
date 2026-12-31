@@ -32,6 +32,8 @@ final class TVLoginViewModel: TVLoginView.Model {
     error = nil
 
     Task {
+      defer { isLoading = false }
+
       do {
         let serverID = try await audiobookshelf.authentication.login(
           serverURL: url,
@@ -39,17 +41,29 @@ final class TVLoginViewModel: TVLoginView.Model {
           password: password,
           existingServerID: existingServerID
         )
+
+        let libraries = try await audiobookshelf.libraries.fetch(serverID: serverID)
+        let bookLibraries = libraries.filter { $0.mediaType == .book }
+
+        guard !bookLibraries.isEmpty else {
+          if existingServerID == nil {
+            audiobookshelf.logout(serverID: serverID)
+          }
+          error = String(
+            localized: "This server has no audiobook library. Podcasts aren't supported on Apple TV yet."
+          )
+          return
+        }
+
         if serverID != audiobookshelf.authentication.server?.id {
           await TVPlayerManager.shared.stopAndCloseSession()
         }
         try await audiobookshelf.switchToServer(serverID)
+        audiobookshelf.libraries.libraries = libraries
 
         if audiobookshelf.libraries.current != nil {
           onComplete?()
         } else {
-          let libraries = try await audiobookshelf.libraries.fetch()
-          let bookLibraries = libraries.filter { $0.mediaType == .book }
-
           if bookLibraries.count == 1, let library = bookLibraries.first {
             audiobookshelf.libraries.current = library
             onComplete?()
@@ -61,8 +75,6 @@ final class TVLoginViewModel: TVLoginView.Model {
       } catch {
         self.error = error.localizedDescription
       }
-
-      isLoading = false
     }
   }
 
