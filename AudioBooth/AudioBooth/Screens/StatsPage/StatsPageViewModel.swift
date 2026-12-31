@@ -17,7 +17,8 @@ final class StatsPageViewModel: StatsPageView.Model {
     Task {
       async let stats: Void = fetchStats()
       async let history: Void = fetchInitialSessions()
-      _ = await (stats, history)
+      async let library: Void = fetchLibraryTotals()
+      _ = await (stats, history, library)
     }
   }
 
@@ -27,6 +28,18 @@ final class StatsPageViewModel: StatsPageView.Model {
       await processStats(stats)
     } catch {
       isLoading = false
+    }
+  }
+
+  private func fetchLibraryTotals() async {
+    let libraries = Audiobookshelf.shared.libraries
+    guard let current = libraries.current, current.mediaType == .book else { return }
+
+    do {
+      let stats = try await libraries.fetchStats(libraryID: current.id)
+      library = StatsPageView.Model.LibraryTotals(itemCount: stats.totalItems, duration: stats.totalDuration)
+    } catch {
+      library = nil
     }
   }
 

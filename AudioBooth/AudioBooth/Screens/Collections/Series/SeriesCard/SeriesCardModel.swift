@@ -20,12 +20,21 @@ final class SeriesCardModel: SeriesCard.Model {
       title = series.name
     }
 
+    let seconds = series.totalDuration ?? series.books.reduce(0) { $0 + $1.duration }
+    let duration: String?
+    if seconds > 0 {
+      duration = Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
+    } else {
+      duration = nil
+    }
+
     super.init(
       id: series.id,
       title: title,
       bookCount: series.books.count,
       bookCovers: Array(bookCovers),
-      progress: progress
+      progress: progress,
+      duration: duration
     )
   }
 

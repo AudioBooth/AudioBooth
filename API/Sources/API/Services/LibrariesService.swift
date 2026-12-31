@@ -192,6 +192,29 @@ public final class LibrariesService: ObservableObject {
     }
   }
 
+  public func fetchStats(libraryID: String) async throws -> LibraryStats {
+    guard let networkService = audiobookshelf.networkService else {
+      throw Audiobookshelf.AudiobookshelfError.networkError(
+        "Network service not configured. Please login first."
+      )
+    }
+
+    let request = NetworkRequest<LibraryStats>(
+      path: "/api/libraries/\(libraryID)/stats",
+      method: .get,
+      timeout: 30
+    )
+
+    do {
+      let response = try await networkService.send(request)
+      return response.value
+    } catch {
+      throw Audiobookshelf.AudiobookshelfError.networkError(
+        "Failed to fetch library stats: \(error.localizedDescription)"
+      )
+    }
+  }
+
   public func fetchRecentEpisodes(
     libraryID: String? = nil,
     limit: Int = 50,

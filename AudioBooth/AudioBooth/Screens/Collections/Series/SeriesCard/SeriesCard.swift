@@ -50,9 +50,14 @@ struct SeriesCard: View {
           .lineLimit(1)
           .allowsTightening(true)
 
-        Text("^[\(model.bookCount) book](inflect: true)")
-          .font(.caption2)
-          .foregroundColor(.secondary)
+        HStack(spacing: 0) {
+          Text("^[\(model.bookCount) book](inflect: true)")
+          if let duration = model.duration {
+            Text(verbatim: " · \(duration)")
+          }
+        }
+        .font(.caption2)
+        .foregroundColor(.secondary)
 
         Spacer(minLength: 0)
       }
@@ -156,19 +161,22 @@ extension SeriesCard {
     var bookCount: Int
     var bookCovers: [Cover.Model]
     var progress: Double?
+    var duration: String?
 
     init(
       id: String = UUID().uuidString,
       title: String = "",
       bookCount: Int = 0,
       bookCovers: [Cover.Model] = [],
-      progress: Double? = nil
+      progress: Double? = nil,
+      duration: String? = nil
     ) {
       self.id = id
       self.title = title
       self.bookCount = bookCount
       self.bookCovers = bookCovers
       self.progress = progress
+      self.duration = duration
     }
   }
 }
@@ -193,7 +201,8 @@ extension SeriesCard.Model {
     return SeriesCard.Model(
       title: "He Who Fights with Monsters",
       bookCount: 10,
-      bookCovers: mockCovers
+      bookCovers: mockCovers,
+      duration: "140h 20m"
     )
   }
 }
@@ -201,6 +210,7 @@ extension SeriesCard.Model {
 #Preview("SeriesCard - Row") {
   SeriesCard(model: .mock)
     .padding()
+    .environment(\.itemDisplayMode, .row)
 }
 
 #Preview("SeriesCard - Card") {

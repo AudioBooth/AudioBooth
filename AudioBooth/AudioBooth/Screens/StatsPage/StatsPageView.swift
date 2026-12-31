@@ -29,6 +29,7 @@ struct StatsPageView: View {
           periodSummarySection
           streakSection
           statsCardsSection
+          libraryCardsSection
           activitySection
           mostListenedSection
           YearInReviewCard(model: YearInReviewCardModel(listeningDays: model.listeningDays))
@@ -308,6 +309,35 @@ extension StatsPageView {
         value: Duration.seconds(dailyAverageSeconds).formatted(.units(allowed: [.hours, .minutes], width: .narrow)),
         label: "Daily Avg"
       )
+    }
+  }
+
+  @ViewBuilder
+  private var libraryCardsSection: some View {
+    if let library = model.library {
+      VStack(alignment: .leading, spacing: 8) {
+        Text("Library")
+          .font(.subheadline.weight(.semibold))
+          .padding(.horizontal, 4)
+
+        HStack(spacing: 10) {
+          statCard(
+            icon: "books.vertical",
+            iconColor: Color(red: 0.36, green: 0.55, blue: 0.40),
+            value: library.itemCount.formatted(),
+            label: "Books"
+          )
+
+          statCard(
+            icon: "clock",
+            iconColor: Color(red: 0.85, green: 0.55, blue: 0.20),
+            value: Duration.seconds(library.duration).formatted(
+              .units(allowed: [.hours, .minutes], width: .narrow, maximumUnitCount: 1)
+            ),
+            label: "Total"
+          )
+        }
+      }
     }
   }
 
@@ -612,6 +642,12 @@ extension StatsPageView {
     var topNarrators: [RankedEntry]
     var isLoadingMoreSessions: Bool
     var hasMoreSessions: Bool
+    var library: LibraryTotals?
+
+    struct LibraryTotals {
+      let itemCount: Int
+      let duration: Double
+    }
 
     struct SessionData: Identifiable {
       let id: String
@@ -645,7 +681,8 @@ extension StatsPageView {
       topAuthors: [RankedEntry] = [],
       topNarrators: [RankedEntry] = [],
       isLoadingMoreSessions: Bool = false,
-      hasMoreSessions: Bool = false
+      hasMoreSessions: Bool = false,
+      library: LibraryTotals? = nil
     ) {
       self.isLoading = isLoading
       self.totalTime = totalTime
@@ -660,6 +697,7 @@ extension StatsPageView {
       self.topNarrators = topNarrators
       self.isLoadingMoreSessions = isLoadingMoreSessions
       self.hasMoreSessions = hasMoreSessions
+      self.library = library
     }
   }
 }
@@ -713,7 +751,11 @@ extension StatsPageView.Model {
         .init(name: "Daniel Thomas May", subtitle: "7 titles", seconds: 230_400),
         .init(name: "Mandy McCullough", subtitle: "3 titles", seconds: 104_400),
         .init(name: "Stephanie Savannah", subtitle: "3 titles", seconds: 86_400),
-      ]
+      ],
+      library: .init(
+        itemCount: 34,
+        duration: 1_666_176
+      )
     )
   }
 
