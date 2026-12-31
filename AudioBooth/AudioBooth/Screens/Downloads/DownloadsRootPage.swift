@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DownloadsRootPage: View {
   @Environment(\.isPartiallyFolded) private var isPartiallyFolded
+  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
   enum DownloadTab: Hashable {
     case downloaded
@@ -37,6 +38,7 @@ struct DownloadsRootPage: View {
             .pickerStyle(.segmented)
             .controlSize(.large)
             .tint(.primary)
+            .fixedSize(horizontal: horizontalSizeClass == .regular, vertical: false)
           }
           .sharedBackgroundHidden()
         }

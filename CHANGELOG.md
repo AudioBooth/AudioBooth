@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Book details link - Opening `audiobooth://details/<itemID>` now shows a book's details page, so you can link to your books from a web page or a shortcut
 - Play podcast episode shortcut - A new Shortcuts action plays a specific podcast episode from its ID, with an optional start time
 - Continue Listening widget - A new medium widget shows your last three books side by side, each with its own play button
+- Library totals - The Stats page now shows your library's book count and total length, and series show their length on the Series tab (thanks @itsmeduncan)
 
 ### Changed
 
@@ -27,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Synced transcripts - Fixed the current line moving around, freezing while you scroll, and skipping ahead when you tap the bottom of the screen
 - Player text size - The largest accessibility text sizes no longer break the player layout
 - Server login - Fixed login failing when a server sends progress without a start date, and made the error clearer when a server needs an `https://` address
+- Downloads tab on iPad - Fixed the Downloaded and Downloading buttons changing size when you switch between them
 
 ## [1.15.0]
 
