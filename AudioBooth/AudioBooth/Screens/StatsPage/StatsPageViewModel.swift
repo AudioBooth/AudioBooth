@@ -33,7 +33,7 @@ final class StatsPageViewModel: StatsPageView.Model {
 
   private func fetchLibraryTotals() async {
     let libraries = Audiobookshelf.shared.libraries
-    guard let current = await libraries.current, current.mediaType == .book else { return }
+    guard let current = libraries.current, current.mediaType == .book else { return }
 
     do {
       let stats = try await libraries.fetchStats(libraryID: current.id)

@@ -52,8 +52,8 @@ struct SeriesCard: View {
 
         HStack(spacing: 0) {
           Text("^[\(model.bookCount) book](inflect: true)")
-          if let durationText {
-            Text(verbatim: " · \(durationText)")
+          if let duration = model.duration {
+            Text(verbatim: " · \(duration)")
           }
         }
         .font(.caption2)
@@ -69,11 +69,6 @@ struct SeriesCard: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .contentShape(.rect)
-  }
-
-  private var durationText: String? {
-    guard let duration = model.duration, duration > 0 else { return nil }
-    return Duration.seconds(duration).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
   }
 
   var cardLayout: some View {
@@ -166,7 +161,7 @@ extension SeriesCard {
     var bookCount: Int
     var bookCovers: [Cover.Model]
     var progress: Double?
-    var duration: Double?
+    var duration: String?
 
     init(
       id: String = UUID().uuidString,
@@ -174,7 +169,7 @@ extension SeriesCard {
       bookCount: Int = 0,
       bookCovers: [Cover.Model] = [],
       progress: Double? = nil,
-      duration: Double? = nil
+      duration: String? = nil
     ) {
       self.id = id
       self.title = title
@@ -206,7 +201,8 @@ extension SeriesCard.Model {
     return SeriesCard.Model(
       title: "He Who Fights with Monsters",
       bookCount: 10,
-      bookCovers: mockCovers
+      bookCovers: mockCovers,
+      duration: "140h 20m"
     )
   }
 }
@@ -214,6 +210,7 @@ extension SeriesCard.Model {
 #Preview("SeriesCard - Row") {
   SeriesCard(model: .mock)
     .padding()
+    .environment(\.itemDisplayMode, .row)
 }
 
 #Preview("SeriesCard - Card") {

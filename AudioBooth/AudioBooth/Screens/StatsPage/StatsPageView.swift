@@ -331,7 +331,9 @@ extension StatsPageView {
           statCard(
             icon: "clock",
             iconColor: Color(red: 0.85, green: 0.55, blue: 0.20),
-            value: Duration.seconds(library.duration).formatted(.units(allowed: [.hours], width: .narrow)),
+            value: Duration.seconds(library.duration).formatted(
+              .units(allowed: [.hours, .minutes], width: .narrow, maximumUnitCount: 1)
+            ),
             label: "Total"
           )
         }
