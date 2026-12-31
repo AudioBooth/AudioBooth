@@ -8,11 +8,16 @@ struct TranscriptView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
+  @ScaledMetric(relativeTo: .title2) private var previousLinesHeight: CGFloat = 112
+
   @State private var isDragging = false
+  @State private var height: CGFloat = 0
 
   fileprivate nonisolated static let dimmedOpacity = 0.35
 
-  private let anchor = UnitPoint(x: 0, y: 0.25)
+  private var topInset: CGFloat {
+    min(previousLinesHeight, max(height - bottomInset, 0) * 0.3)
+  }
 
   var body: some View {
     ScrollViewReader { proxy in
@@ -23,14 +28,17 @@ struct TranscriptView: View {
               row(cue)
             }
           }
-          .padding(.top, 48)
+          .padding(.bottom, max(height - topInset, 0))
           .contentShape(.rect)
           .onTapGesture(perform: model.onBackgroundTapped)
         }
         .scrollIndicators(.hidden)
-        .contentMargins(.bottom, bottomInset + 200, for: .scrollContent)
+        .contentMargins(.top, topInset, for: .scrollContent)
+        // Keeps the scroll view out of the safe areas, where masked rows would still receive taps
+        .padding(.vertical, 1)
       )
       .mask { fadeMask }
+      .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
       .overlay(alignment: .bottomLeading) {
         if !model.isFollowing {
           followButton
@@ -39,6 +47,9 @@ struct TranscriptView: View {
       .onChange(of: model.currentIndex) { oldValue, newValue in
         guard let oldValue, let newValue else { return scrollToCurrent(using: proxy, animated: false) }
         scrollToCurrent(using: proxy, animated: abs(newValue - oldValue) <= 8)
+      }
+      .onChange(of: topInset) {
+        scrollToCurrent(using: proxy, animated: false)
       }
       .onChange(of: model.isFollowing) {
         scrollToCurrent(using: proxy, animated: true)
@@ -145,12 +156,12 @@ struct TranscriptView: View {
     guard model.isFollowing, let index = model.currentIndex else { return }
 
     guard animated, !reduceMotion else {
-      proxy.scrollTo(index, anchor: anchor)
+      proxy.scrollTo(index, anchor: .topLeading)
       return
     }
 
     withAnimation(.smooth(duration: 0.4)) {
-      proxy.scrollTo(index, anchor: anchor)
+      proxy.scrollTo(index, anchor: .topLeading)
     }
   }
 }

@@ -374,19 +374,19 @@ struct BookPlayer: View {
   }
 
   private var artworkPane: some View {
-    Group {
+    ZStack {
       if let transcript, transcript.isShown {
         TranscriptView(model: transcript)
       } else {
         Artwork(model: model, namespace: matchedCoverNamespace)
       }
     }
+    .frame(maxWidth: .infinity)
     .overlay(alignment: .bottomTrailing) {
       if let transcript, !model.isLocked {
         TranscriptToggle(model: transcript)
       }
     }
-    .frame(maxWidth: .infinity)
     .overlay(alignment: .top) {
       if transcript?.isShown != true {
         ArtworkBadges(model: model)

@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Seeking after a long pause - Fixed playback jumping back to the old position when you seek backward after a long pause and press play
 - Player progress and timer - Moved to the edges of the page, so the progress no longer overlaps portrait covers on iPad
 - Progress sync - Pull to refresh on Home now also sends unsynced listening, and reading an ebook no longer hides newer listening from another device
+- Synced transcripts - Fixed the current line moving around, freezing while you scroll, and skipping ahead when you tap the bottom of the screen
 
 ## [1.15.0]
 

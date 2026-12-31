@@ -88,7 +88,7 @@ final class TranscriptViewModel: TranscriptView.Model {
       _ = mediaProgress.currentTime
       _ = playbackRate()
     } onChange: { [weak self] in
-      RunLoop.main.perform {
+      RunLoop.main.perform(inModes: [.common]) {
         self?.updatePlayback()
         self?.observePlayback()
       }

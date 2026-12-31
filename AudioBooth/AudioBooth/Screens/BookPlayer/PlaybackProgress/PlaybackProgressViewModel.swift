@@ -37,7 +37,7 @@ final class PlaybackProgressViewModel: PlaybackProgressView.Model {
       _ = mediaProgress.currentTime
     } onChange: { [weak self] in
       guard let self else { return }
-      RunLoop.main.perform {
+      RunLoop.main.perform(inModes: [.common]) {
         self.updateProgress()
         self.observeMediaProgress()
       }
