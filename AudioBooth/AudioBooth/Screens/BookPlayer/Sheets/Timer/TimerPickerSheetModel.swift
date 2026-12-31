@@ -347,10 +347,15 @@ final class TimerPickerSheetViewModel: TimerPickerSheet.Model {
 
   private func pauseFromTimer() {
     let duration = originalTimerDuration
+    let wasFading = isFading && !player.isCasting
 
     PlaybackHistory.record(itemID: itemID, action: .timerCompleted, position: player.time)
     player.pause()
     player.volume = Float(preferences.volumeLevel)
+
+    if wasFading {
+      rewindToFadeStart(min(preferences.timerFadeOut, duration) * speed.value)
+    }
 
     if preferences.shakeSensitivity.isEnabled {
       let extendAction = formatExtendButtonTitle(for: duration)
@@ -377,6 +382,16 @@ final class TimerPickerSheetViewModel: TimerPickerSheet.Model {
     }
 
     AppLogger.player.info("Timer expired - playback paused")
+  }
+
+  private func rewindToFadeStart(_ fadeLength: TimeInterval) {
+    guard let progress = try? MediaProgress.fetch(bookID: itemID), progress.remaining > 0 else { return }
+
+    player.seek(to: max(0, progress.currentTime - fadeLength))
+    progress.lastUpdate = Date()
+    try? progress.save()
+
+    AppLogger.player.info("Rewound \(fadeLength) seconds to the start of the fade")
   }
 
   private func formatExtendButtonTitle(for duration: TimeInterval) -> String {

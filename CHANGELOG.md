@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Library totals - The Stats page now shows your library's book count and total length, and series show their length on the Series tab (thanks @itsmeduncan)
 
 ### Changed
+- Sleep timer fade out - When the timer ends, your book now goes back to where the fade started, so you don't miss anything
 
 ### Fixed
 - Sleep timer fade out - Fixed the Audio Fade Out setting being hidden when Auto Sleep is off (thanks @dangitall)
