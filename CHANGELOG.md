@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Progress sync - Pull to refresh on Home now also sends unsynced listening, and reading an ebook no longer hides newer listening from another device
 - Synced transcripts - Fixed the current line moving around, freezing while you scroll, and skipping ahead when you tap the bottom of the screen
 - Player text size - The largest accessibility text sizes no longer break the player layout
+- Server login - Fixed login failing when a server sends progress without a start date, and made the error clearer when a server needs an `https://` address
 
 ## [1.15.0]
 

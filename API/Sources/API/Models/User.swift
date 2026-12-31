@@ -59,10 +59,11 @@ extension User {
       self.ebookProgress = try container.decodeIfPresent(Double.self, forKey: .ebookProgress)
       self.ebookLocation = try? container.decodeIfPresent(String.self, forKey: .ebookLocation)
       self.isFinished = try container.decode(Bool.self, forKey: .isFinished)
-      self.startedAt = try container.decode(Int64.self, forKey: .startedAt)
       self.finishedAt = try container.decodeIfPresent(Int64.self, forKey: .finishedAt)
       self.currentTime = try container.decodeIfPresent(Double.self, forKey: .currentTime) ?? 0
-      self.lastUpdate = try container.decode(Int64.self, forKey: .lastUpdate)
+      let lastUpdate = try container.decode(Int64.self, forKey: .lastUpdate)
+      self.lastUpdate = lastUpdate
+      self.startedAt = try container.decodeIfPresent(Int64.self, forKey: .startedAt) ?? lastUpdate
     }
   }
 

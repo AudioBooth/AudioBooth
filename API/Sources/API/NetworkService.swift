@@ -25,6 +25,8 @@ public enum NetworkError: LocalizedError {
         return "Access forbidden. Please check your credentials."
       case 404:
         return "Server not found. Please check the server URL and try again."
+      case 405:
+        return "The server rejected the request. If it uses HTTPS, change the address to https:// and try again."
       case 500...599:
         return "Server error. Please try again later or contact your server administrator."
       default:
