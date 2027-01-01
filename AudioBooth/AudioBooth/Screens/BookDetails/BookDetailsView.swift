@@ -14,6 +14,8 @@ struct BookDetailsView: View {
   @State private var selectedTabIndex: Int = 0
   @State private var isDescriptionExpanded: Bool = false
   @State private var isShowingFullScreenCover = false
+  @State private var isShowingEditor = false
+  @State private var didEditBook = false
   @Namespace private var coverNamespace
 
   private enum CoordinateSpaces {
@@ -153,11 +155,29 @@ struct BookDetailsView: View {
               Label("Write NFC tag", systemImage: "sensor.tag.radiowaves.forward")
             }
           }
+
+          if canEditBook {
+            Button(action: { isShowingEditor = true }) {
+              Label("Edit", systemImage: "pencil")
+            }
+          }
         } label: {
           Label("More", systemImage: "ellipsis")
         }
         .tint(.primary)
       }
+    }
+    .sheet(
+      isPresented: $isShowingEditor,
+      onDismiss: {
+        // Reload once when the sheet closes instead of after every edit.
+        if didEditBook {
+          didEditBook = false
+          model.onAppear()
+        }
+      }
+    ) {
+      BookEditView(model: BookEditViewModel(bookID: model.bookID) { didEditBook = true })
     }
     .sheet(item: $collectionSelector) { mode in
       CollectionSelectorSheet(
@@ -175,6 +195,12 @@ struct BookDetailsView: View {
       }
     }
     .onAppear(perform: model.onAppear)
+  }
+
+  /// Admins can always edit; other users need the server's "update" permission.
+  private var canEditBook: Bool {
+    guard let server = Audiobookshelf.shared.authentication.server else { return false }
+    return server.permissions?.update == true || server.userType == .admin || server.userType == .root
   }
 
   private var portraitLayout: some View {
