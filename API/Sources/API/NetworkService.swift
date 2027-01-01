@@ -379,6 +379,72 @@ final class NetworkService: @unchecked Sendable {
 
     return urlRequest
   }
+
+  /// Session for large uploads: long timeouts and no Pulse proxy, so multi-GB bodies are not captured in logs.
+  private static let uploadSession: URLSession = {
+    let config = URLSessionConfiguration.default
+    config.timeoutIntervalForRequest = 300
+    config.timeoutIntervalForResource = 60 * 60 * 24
+    config.httpAdditionalHeaders = ["User-Agent": userAgent]
+    return URLSession(configuration: config)
+  }()
+
+  /// Streams a prepared request body from disk and reports bytes sent.
+  ///
+  /// Returns the response body and HTTP status code; callers decide how to interpret non-2xx responses.
+  func upload(
+    path: String,
+    bodyFile: URL,
+    contentType: String,
+    onProgress: @escaping @Sendable (_ sent: Int64, _ total: Int64) -> Void
+  ) async throws -> (data: Data, statusCode: Int) {
+    let request = NetworkRequest<Data>(
+      path: path,
+      method: .post,
+      headers: ["Content-Type": contentType],
+      timeout: 300
+    )
+    let urlRequest = try await buildURLRequest(from: request)
+
+    AppLogger.network.info("Uploading to: \(urlRequest.url?.absoluteString ?? "unknown")")
+
+    let delegate = UploadProgressDelegate(onProgress: onProgress)
+    let (data, response) = try await Self.uploadSession.upload(
+      for: urlRequest,
+      fromFile: bodyFile,
+      delegate: delegate
+    )
+
+    guard let httpResponse = response as? HTTPURLResponse else {
+      throw NetworkError.invalidResponse
+    }
+
+    if 200...299 ~= httpResponse.statusCode {
+      await updateStatus(.connected)
+    } else {
+      AppLogger.network.error("Upload failed with HTTP \(httpResponse.statusCode)")
+    }
+
+    return (data, httpResponse.statusCode)
+  }
+}
+
+private final class UploadProgressDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+  let onProgress: @Sendable (Int64, Int64) -> Void
+
+  init(onProgress: @escaping @Sendable (Int64, Int64) -> Void) {
+    self.onProgress = onProgress
+  }
+
+  func urlSession(
+    _ session: URLSession,
+    task: URLSessionTask,
+    didSendBodyData bytesSent: Int64,
+    totalBytesSent: Int64,
+    totalBytesExpectedToSend: Int64
+  ) {
+    onProgress(totalBytesSent, totalBytesExpectedToSend)
+  }
 }
 
 private extension URL {

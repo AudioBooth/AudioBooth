@@ -92,5 +92,7 @@ extension User {
     public let update: Bool?
     public let delete: Bool?
     public let download: Bool?
+    /// Optional so permissions cached before this field existed still decode.
+    public let upload: Bool?
   }
 }

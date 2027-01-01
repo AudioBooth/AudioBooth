@@ -31,9 +31,19 @@ struct HomePage: View {
     return Text("Home")
   }
 
+  /// Admins can always upload; other users need the server's "upload" permission.
+  private var canUpload: Bool {
+    guard authentication.isAuthenticated, libraries.current != nil, let server = authentication.server else {
+      return false
+    }
+    return server.permissions?.upload == true || server.userType == .admin || server.userType == .root
+  }
+
   @StateObject var model: Model
   @State private var path = NavigationPath()
   @State private var showingSettings = false
+  @State private var showingUpload = false
+  @State private var isLargeTitleCollapsed = false
   @State private var showingServerList = false
   @State private var showingServerDetails = false
   @State private var showingOnboarding = false
@@ -90,6 +100,7 @@ struct HomePage: View {
       }
       .padding(.bottom)
     }
+    .trackLargeTitleCollapsed($isLargeTitleCollapsed)
     .background(theme.colors.background.page.ignoresSafeArea())
     .navigationTitle(title)
     .toolbar {
@@ -122,6 +133,17 @@ struct HomePage: View {
         }
       }
 
+      if canUpload && !isLargeTitleCollapsed {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button {
+            showingUpload = true
+          } label: {
+            Label("Upload", systemImage: "square.and.arrow.up")
+          }
+          .tint(.primary)
+        }
+      }
+
       ToolbarItem(placement: .topBarTrailing) {
         Button {
           showingSettings = true
@@ -130,6 +152,10 @@ struct HomePage: View {
         }
         .tint(.primary)
       }
+    }
+    .sheet(isPresented: $showingUpload) {
+      UploadView(model: UploadViewModel())
+        .displaySheetScaled()
     }
     .sheet(isPresented: $showingSettings) {
       NavigationView {
