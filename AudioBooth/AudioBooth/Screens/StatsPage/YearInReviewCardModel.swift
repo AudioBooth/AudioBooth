@@ -1,8 +1,16 @@
 import API
 import Foundation
+import Models
 
 final class YearInReviewCardModel: YearInReviewCard.Model {
   private var hasFetchedStats = false
+
+  /// Years and months in the server stats are Gregorian, whatever calendar the device uses.
+  private static var gregorianCalendar: Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.locale = .current
+    return calendar
+  }
 
   init(listeningDays: [String: Double]) {
     let availableYears = Self.extractYearsFromDays(listeningDays)
@@ -49,8 +57,7 @@ final class YearInReviewCardModel: YearInReviewCard.Model {
   private func processYearStats(_ stats: YearStats) -> YearInReviewStats {
     let monthName: String
     if let month = stats.mostListenedMonth {
-      let calendar = Calendar.current
-      monthName = calendar.monthSymbols[month.month]
+      monthName = Self.gregorianCalendar.monthSymbols[month.month]
     } else {
       monthName = "N/A"
     }
@@ -80,26 +87,26 @@ final class YearInReviewCardModel: YearInReviewCard.Model {
   }
 
   private static func extractYearsFromDays(_ days: [String: Double]) -> [Int] {
-    let dateFormatter = DateFormatter()
-    dateFormatter.dateFormat = "yyyy-MM-dd"
+    let dateFormatter = DateFormatter.statsDay
+
+    let calendar = gregorianCalendar
 
     let years = Set(
       days.keys.compactMap { dateString -> Int? in
         guard let date = dateFormatter.date(from: dateString) else { return nil }
-        return Calendar.current.component(.year, from: date)
+        return calendar.component(.year, from: date)
       }
     )
     return years.sorted(by: >)
   }
 
   private static func determineDefaultYear(from days: [String: Double]) -> Int {
-    let calendar = Calendar.current
+    let calendar = gregorianCalendar
     let now = Date()
     let currentYear = calendar.component(.year, from: now)
     let currentMonth = calendar.component(.month, from: now)
 
-    let dateFormatter = DateFormatter()
-    dateFormatter.dateFormat = "yyyy-MM-dd"
+    let dateFormatter = DateFormatter.statsDay
 
     let yearsWithData = Set(
       days.keys.compactMap { dateString -> Int? in

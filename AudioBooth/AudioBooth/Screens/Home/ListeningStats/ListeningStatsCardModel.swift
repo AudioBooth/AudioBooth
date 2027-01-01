@@ -84,8 +84,7 @@ final class ListeningStatsCardModel: ListeningStatsCard.Model {
     for i in (0..<7).reversed() {
       guard let date = calendar.date(byAdding: .day, value: -i, to: today) else { continue }
 
-      let dateFormatter = DateFormatter()
-      dateFormatter.dateFormat = "yyyy-MM-dd"
+      let dateFormatter = DateFormatter.statsDay
       let dateString = dateFormatter.string(from: date)
 
       let timeInSeconds = days[dateString] ?? 0
@@ -108,8 +107,7 @@ final class ListeningStatsCardModel: ListeningStatsCard.Model {
   private func calculateDaysInARow(_ days: [String: Double]) -> Int {
     let calendar = Calendar.current
     let today = Date()
-    let dateFormatter = DateFormatter()
-    dateFormatter.dateFormat = "yyyy-MM-dd"
+    let dateFormatter = DateFormatter.statsDay
 
     var count = 0
 
