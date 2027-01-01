@@ -1,26 +1,28 @@
 import Combine
+import Nuke
 import SwiftUI
 
-struct EbooksContent: View {
+struct FilesContent: View {
   @Environment(\.appTheme) var theme
   @ObservedObject var model: Model
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      ForEach(model.ebooks, id: \.filename) { ebook in
-        Button(action: { model.onEbookTapped(ebook) }) {
+      ForEach(model.files) { file in
+        Button(action: { model.onFileTapped(file) }) {
           HStack {
-            Image(systemName: "book.closed.fill")
+            Image(systemName: file.kind.icon)
               .foregroundColor(Color.accentColor)
+              .frame(width: 24)
 
             VStack(alignment: .leading, spacing: 4) {
-              Text(ebook.filename)
+              Text(file.filename)
                 .font(.subheadline)
                 .foregroundColor(.primary)
                 .multilineTextAlignment(.leading)
 
               Text(
-                ebook.size.formatted(
+                file.size.formatted(
                   .byteCount(
                     style: .file,
                     allowedUnits: [.kb, .mb, .gb]
@@ -40,8 +42,8 @@ struct EbooksContent: View {
           .padding(.vertical, 8)
         }
         .contextMenu {
-          if let shareItem = ebook.shareItem {
-            ShareLink(item: shareItem, preview: SharePreview(ebook.filename)) {
+          if let shareItem = file.shareItem {
+            ShareLink(item: shareItem, preview: SharePreview(file.filename)) {
               Label("Share", systemImage: "square.and.arrow.up")
             }
           }
@@ -54,26 +56,51 @@ struct EbooksContent: View {
     .fullScreenCover(item: $model.ebookReader) { readerModel in
       EbookReaderContainer(model: readerModel)
     }
+    .fullScreenCover(item: $model.openedImage) { image in
+      FullScreenCoverView(request: image.request)
+    }
   }
 }
 
-extension EbooksContent {
+extension FilesContent {
   @Observable
   class Model: ObservableObject {
-    var ebooks: [SupplementaryEbook]
+    var files: [File]
     var ebookReader: EbookReaderView.Model?
+    var openedImage: OpenedImage?
 
-    func onEbookTapped(_ ebook: SupplementaryEbook) {}
+    func onFileTapped(_ file: File) {}
 
-    init(ebooks: [SupplementaryEbook]) {
-      self.ebooks = ebooks
+    init(files: [File]) {
+      self.files = files
     }
   }
 
-  struct SupplementaryEbook {
+  struct File: Identifiable {
+    enum Kind {
+      case ebook
+      case image
+
+      var icon: String {
+        switch self {
+        case .ebook: "book.closed.fill"
+        case .image: "photo"
+        }
+      }
+    }
+
+    let kind: Kind
     let filename: String
     let size: Int64
     let ino: String
+    let updatedAt: Date
     var shareItem: BookShareItem? = nil
+
+    var id: String { ino }
+  }
+
+  struct OpenedImage: Identifiable {
+    let id: String
+    let request: ImageRequest
   }
 }

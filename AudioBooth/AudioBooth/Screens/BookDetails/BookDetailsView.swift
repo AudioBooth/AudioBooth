@@ -296,8 +296,8 @@ struct BookDetailsView: View {
           ChaptersContent(model: chaptersModel)
         case .tracks(let tracksModel):
           TracksContent(model: tracksModel)
-        case .ebooks(let ebooksModel):
-          EbooksContent(model: ebooksModel)
+        case .files(let filesModel):
+          FilesContent(model: filesModel)
         case .sessions(let sessionsModel):
           SessionsContent(model: sessionsModel)
         }
@@ -814,14 +814,14 @@ extension BookDetailsView.Model {
   enum ContentTab {
     case chapters(ChaptersContent.Model)
     case tracks(TracksContent.Model)
-    case ebooks(EbooksContent.Model)
+    case files(FilesContent.Model)
     case sessions(SessionsContent.Model)
 
     var title: LocalizedStringResource {
       switch self {
       case .chapters: "Chapters"
       case .tracks: "Tracks"
-      case .ebooks: "eBooks"
+      case .files: "Files"
       case .sessions: "Sessions"
       }
     }

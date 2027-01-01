@@ -1,48 +1,94 @@
 import Nuke
+import NukeUI
 import SwiftUI
 import UIKit
 
 struct FullScreenCoverView: View {
-  let coverURL: URL
+  private let request: ImageRequest
 
   @Environment(\.dismiss) private var dismiss
 
+  init(request: ImageRequest) {
+    self.request = request
+  }
+
+  init(coverURL: URL) {
+    self.init(request: ImageRequest(url: coverURL))
+  }
+
   var body: some View {
     NavigationStack {
-      ZoomableImageView(coverURL: coverURL)
-        .background(Color.black)
-        .toolbar {
-          ToolbarItem(placement: .topBarTrailing) {
-            Button {
-              dismiss()
-            } label: {
-              Label("Close", systemImage: "xmark")
-            }
+      LazyImage(request: request) { state in
+        if let image = state.imageContainer?.image {
+          ZoomableImageView(image: image)
+        } else if state.error != nil {
+          ContentUnavailableView("Failed to Load", systemImage: "exclamationmark.triangle")
+            .environment(\.colorScheme, .dark)
+        } else {
+          ProgressView()
+            .tint(.white)
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .ignoresSafeArea()
+      .background(Color.black)
+      .toolbar {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button {
+            dismiss()
+          } label: {
+            Label("Close", systemImage: "xmark")
           }
         }
-        .toolbarBackground(.hidden, for: .navigationBar)
+      }
+      .toolbarBackground(.hidden, for: .navigationBar)
     }
   }
 }
 
-private struct ZoomableImageView: UIViewRepresentable {
-  let coverURL: URL
+private final class ZoomableScrollView: UIScrollView {
+  let imageView = UIImageView()
+  private var fittedBounds = CGSize.zero
 
-  func makeUIView(context: Context) -> UIScrollView {
-    let scrollView = UIScrollView()
+  override func layoutSubviews() {
+    super.layoutSubviews()
+
+    guard bounds.size != fittedBounds, let imageSize = imageView.image?.size else { return }
+    fittedBounds = bounds.size
+    zoomScale = 1
+
+    let scale = min(bounds.width / imageSize.width, bounds.height / imageSize.height)
+    contentSize = CGSize(width: imageSize.width * scale, height: imageSize.height * scale)
+    imageView.frame = CGRect(origin: .zero, size: contentSize)
+    centerImage()
+  }
+
+  func centerImage() {
+    imageView.center = CGPoint(
+      x: max(contentSize.width, bounds.width) / 2,
+      y: max(contentSize.height, bounds.height) / 2
+    )
+  }
+}
+
+private struct ZoomableImageView: UIViewRepresentable {
+  let image: UIImage
+
+  func makeUIView(context: Context) -> ZoomableScrollView {
+    let scrollView = ZoomableScrollView()
     scrollView.delegate = context.coordinator
     scrollView.minimumZoomScale = 1.0
     scrollView.maximumZoomScale = 4.0
     scrollView.showsVerticalScrollIndicator = false
     scrollView.showsHorizontalScrollIndicator = false
     scrollView.backgroundColor = .black
+    scrollView.contentInsetAdjustmentBehavior = .never
 
-    let imageView = UIImageView()
-    imageView.contentMode = .scaleAspectFit
+    let imageView = scrollView.imageView
+    imageView.image = image
     imageView.isUserInteractionEnabled = true
 
     scrollView.addSubview(imageView)
-    context.coordinator.imageView = imageView
 
     let doubleTap = UITapGestureRecognizer(
       target: context.coordinator,
@@ -51,21 +97,11 @@ private struct ZoomableImageView: UIViewRepresentable {
     doubleTap.numberOfTapsRequired = 2
     scrollView.addGestureRecognizer(doubleTap)
 
-    let request = ImageRequest(url: coverURL)
-    Task {
-      if let image = try? await ImagePipeline.shared.image(for: request) {
-        await MainActor.run {
-          imageView.image = image
-          context.coordinator.updateImageViewFrame(in: scrollView)
-        }
-      }
-    }
-
     return scrollView
   }
 
-  func updateUIView(_ scrollView: UIScrollView, context: Context) {
-    context.coordinator.updateImageViewFrame(in: scrollView)
+  func updateUIView(_ scrollView: ZoomableScrollView, context: Context) {
+    scrollView.imageView.image = image
   }
 
   func makeCoordinator() -> Coordinator {
@@ -73,36 +109,21 @@ private struct ZoomableImageView: UIViewRepresentable {
   }
 
   class Coordinator: NSObject, UIScrollViewDelegate {
-    weak var imageView: UIImageView?
-
-    func viewForZooming(in scrollView: UIScrollView) -> UIView? { imageView }
-
-    func updateImageViewFrame(in scrollView: UIScrollView) {
-      guard let imageView = imageView, imageView.image != nil else { return }
-
-      let size = scrollView.bounds.size
-      imageView.frame = CGRect(origin: .zero, size: size)
-      scrollView.contentSize = size
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? {
+      (scrollView as? ZoomableScrollView)?.imageView
     }
 
     func scrollViewDidZoom(_ scrollView: UIScrollView) {
-      guard let imageView = imageView else { return }
-
-      let offsetX = max((scrollView.bounds.width - scrollView.contentSize.width) * 0.5, 0)
-      let offsetY = max((scrollView.bounds.height - scrollView.contentSize.height) * 0.5, 0)
-      imageView.center = CGPoint(
-        x: scrollView.contentSize.width * 0.5 + offsetX,
-        y: scrollView.contentSize.height * 0.5 + offsetY
-      )
+      (scrollView as? ZoomableScrollView)?.centerImage()
     }
 
     @objc func handleDoubleTap(_ gesture: UITapGestureRecognizer) {
-      guard let scrollView = gesture.view as? UIScrollView else { return }
+      guard let scrollView = gesture.view as? ZoomableScrollView else { return }
 
       if scrollView.zoomScale > 1.0 {
         scrollView.setZoomScale(1.0, animated: true)
       } else {
-        let location = gesture.location(in: scrollView)
+        let location = gesture.location(in: scrollView.imageView)
         let zoomRect = CGRect(
           x: location.x - 50,
           y: location.y - 50,

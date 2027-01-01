@@ -153,26 +153,6 @@ final class BookDetailsViewModel: BookDetailsView.Model {
 
       let narrators = book.media.metadata.narrators ?? []
 
-      let downloadedEbookURL = localBook?.ebookLocalPath
-      let downloadedEbookIno = book.media.ebookFile?.ino
-      let ebooks = book.libraryFiles?
-        .filter { $0.fileType == .ebook }
-        .map { libraryFile -> EbooksContent.SupplementaryEbook in
-          var ebook = EbooksContent.SupplementaryEbook(
-            filename: libraryFile.metadata.filename,
-            size: libraryFile.metadata.size,
-            ino: libraryFile.ino
-          )
-          let localURL = libraryFile.ino == downloadedEbookIno ? downloadedEbookURL : nil
-          if let shareURL = localURL ?? ebook.url(for: bookID) {
-            ebook.shareItem = BookShareItem(
-              content: .ebook(shareURL),
-              name: libraryFile.metadata.filename
-            )
-          }
-          return ebook
-        }
-
       var flags: BookDetailsView.Model.Flags = []
       if book.media.metadata.explicit == true {
         flags.insert(.explicit)
@@ -205,7 +185,7 @@ final class BookDetailsViewModel: BookDetailsView.Model {
         flags: flags,
         chapters: chapters,
         tracks: narrationBook?.tracks ?? book.tracks?.map(Track.init(from:)),
-        ebooks: ebooks
+        files: makeFiles(from: book)
       )
 
       libraryID = book.libraryID
@@ -226,6 +206,29 @@ final class BookDetailsViewModel: BookDetailsView.Model {
         self.error = "Failed to load book details. Please check your connection and try again."
       }
     }
+  }
+
+  private func makeFiles(from book: Book) -> [FilesContent.File] {
+    let libraryFiles = book.libraryFiles ?? []
+
+    let ebooks =
+      libraryFiles
+      .filter { $0.fileType == .ebook }
+      .map { libraryFile in
+        var file = FilesContent.File(libraryFile, kind: .ebook)
+        let localURL = libraryFile.ino == book.media.ebookFile?.ino ? localBook?.ebookLocalPath : nil
+        if let shareURL = localURL ?? file.url(for: bookID) {
+          file.shareItem = BookShareItem(content: .ebook(shareURL), name: file.filename)
+        }
+        return file
+      }
+
+    let images =
+      libraryFiles
+      .filter { $0.fileType == .image && $0.metadata.path != book.media.coverPath }
+      .map { FilesContent.File($0, kind: .image) }
+
+    return ebooks + images
   }
 
   private func loadNarration(for book: Book) async {
@@ -293,7 +296,7 @@ final class BookDetailsViewModel: BookDetailsView.Model {
     flags: BookDetailsView.Model.Flags = [],
     chapters: [ChaptersContent.Chapter]?,
     tracks: [Track]?,
-    ebooks: [EbooksContent.SupplementaryEbook]? = nil
+    files: [FilesContent.File] = []
   ) {
     self.title = title
     self.subtitle = subtitle
@@ -360,12 +363,12 @@ final class BookDetailsViewModel: BookDetailsView.Model {
       tabs.append(.tracks(tracksModel))
     }
 
-    if let ebooks, !ebooks.isEmpty {
-      let ebooksModel = EbooksContentModel(
-        ebooks: ebooks,
+    if !files.isEmpty {
+      let filesModel = FilesContentModel(
+        files: files,
         bookID: bookID
       )
-      tabs.append(.ebooks(ebooksModel))
+      tabs.append(.files(filesModel))
     }
 
     self.tabs = tabs

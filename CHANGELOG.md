@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Play podcast episode shortcut - A new Shortcuts action plays a specific podcast episode from its ID, with an optional start time
 - Continue Listening widget - A new medium widget shows your last three books side by side, each with its own play button
 - Library totals - The Stats page now shows your library's book count and total length, and series show their length on the Series tab (thanks @itsmeduncan)
+- Book images - Extra images in a book's folder, like maps or character lists, can now be opened from the new Files tab in book details
 
 ### Changed
 - Sleep timer fade out - When the timer ends, your book now goes back to where the fade started, so you don't miss anything

@@ -104,6 +104,7 @@ extension Book {
 
   public struct Media: Codable, Sendable {
     public let metadata: Metadata
+    public let coverPath: String?
     public let duration: Double?
     public let size: Int64?
     public let numTracks: Int?
