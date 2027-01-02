@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Player text size - The largest accessibility text sizes no longer break the player layout
 - Server login - Fixed login failing when a server sends progress without a start date, and made the error clearer when a server needs an `https://` address
 - Downloads tab on iPad - Fixed the Downloaded and Downloading buttons changing size when you switch between them
+- Listening stats - Fixed empty stats on devices that use a non-Gregorian calendar, like in Thailand, and streaks breaking when clocks change at midnight (thanks @Claniel)
 
 ## [1.15.0]
 

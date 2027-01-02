@@ -1,5 +1,6 @@
 import Charts
 import Combine
+import Models
 import SwiftUI
 
 struct StatsPageView: View {
@@ -197,8 +198,7 @@ extension StatsPageView {
     let now = Date()
     guard let interval = calendar.dateInterval(of: component, for: now) else { return 0 }
 
-    let formatter = DateFormatter()
-    formatter.dateFormat = "yyyy-MM-dd"
+    let formatter = ISO8601DateFormatter.day
 
     return model.listeningDays.reduce(0) { total, entry in
       guard let date = formatter.date(from: entry.key),
@@ -583,8 +583,7 @@ extension StatsPageView {
 
 private enum StreakCalculator {
   static func compute(from days: [String: Double]) -> (current: Int, longest: Int) {
-    let formatter = DateFormatter()
-    formatter.dateFormat = "yyyy-MM-dd"
+    let formatter = ISO8601DateFormatter.day
 
     let activeDates: Set<Date> = Set(
       days.compactMap { key, value in
@@ -760,8 +759,7 @@ extension StatsPageView.Model {
   }
 
   private static func mockListeningDays() -> [String: Double] {
-    let formatter = DateFormatter()
-    formatter.dateFormat = "yyyy-MM-dd"
+    let formatter = ISO8601DateFormatter.day
     let calendar = Calendar.current
     let today = calendar.startOfDay(for: Date())
 
