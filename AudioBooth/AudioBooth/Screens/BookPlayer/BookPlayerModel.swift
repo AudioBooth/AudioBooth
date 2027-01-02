@@ -281,6 +281,7 @@ final class BookPlayerModel: BookPlayer.Model {
     if let timerViewModel = timer as? TimerPickerSheetViewModel {
       Task {
         await AudioSession.activate()
+        guard player.isCasting || player.wantsPlayback else { return }
         timerViewModel.activateAutoTimerIfNeeded()
       }
     }
