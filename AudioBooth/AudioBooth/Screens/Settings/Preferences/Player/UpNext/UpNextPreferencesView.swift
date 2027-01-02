@@ -34,6 +34,18 @@ struct UpNextPreferencesView: View {
         }
         .listRowBackground(theme.colors.background.card)
 
+        if preferences.continueNextInSeries {
+          Toggle(isOn: $preferences.includeFinishedInSeries) {
+            PreferenceRow(
+              systemImage: "arrow.clockwise",
+              tint: .indigo,
+              title: "Include Finished Books",
+              subtitle: "Don't skip books you already finished"
+            )
+          }
+          .listRowBackground(theme.colors.background.card)
+        }
+
         Toggle(isOn: $preferences.continueNextDownloadedBook) {
           PreferenceRow(
             systemImage: "arrow.down.circle",
