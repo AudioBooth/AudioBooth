@@ -162,7 +162,7 @@ private struct ActivityGridView: View {
   private func buildGridData(columns: Int) -> [CellData] {
     let calendar = Calendar.current
     let today = Date()
-    let dateFormatter = DateFormatter.statsDay
+    let dateFormatter = ISO8601DateFormatter.day
 
     let todayRow = rowForWeekday(calendar.component(.weekday, from: today))
     let totalDays = (columns - 1) * 7 + todayRow + 1
@@ -188,7 +188,7 @@ private struct ActivityGridView: View {
   }
 
   private func buildMonthLabels(gridData: [CellData], columns: Int) -> [Int: String] {
-    let dateFormatter = DateFormatter.statsDay
+    let dateFormatter = ISO8601DateFormatter.day
 
     let monthFormatter = DateFormatter()
     monthFormatter.dateFormat = "MMM"
@@ -248,7 +248,7 @@ private struct ActivityGridView: View {
 private func generateSampleDays() -> [String: Double] {
   let calendar = Calendar.current
   let today = Date()
-  let dateFormatter = DateFormatter.statsDay
+  let dateFormatter = ISO8601DateFormatter.day
 
   var days: [String: Double] = [:]
   for i in 0..<120 {

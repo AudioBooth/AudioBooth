@@ -1,16 +1,8 @@
 import API
 import Foundation
-import Models
 
 final class YearInReviewCardModel: YearInReviewCard.Model {
   private var hasFetchedStats = false
-
-  /// Years and months in the server stats are Gregorian, whatever calendar the device uses.
-  private static var gregorianCalendar: Calendar {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.locale = .current
-    return calendar
-  }
 
   init(listeningDays: [String: Double]) {
     let availableYears = Self.extractYearsFromDays(listeningDays)
@@ -57,7 +49,9 @@ final class YearInReviewCardModel: YearInReviewCard.Model {
   private func processYearStats(_ stats: YearStats) -> YearInReviewStats {
     let monthName: String
     if let month = stats.mostListenedMonth {
-      monthName = Self.gregorianCalendar.monthSymbols[month.month]
+      var calendar = Calendar(identifier: .gregorian)
+      calendar.locale = .current
+      monthName = calendar.monthSymbols[month.month]
     } else {
       monthName = "N/A"
     }
@@ -87,35 +81,16 @@ final class YearInReviewCardModel: YearInReviewCard.Model {
   }
 
   private static func extractYearsFromDays(_ days: [String: Double]) -> [Int] {
-    let dateFormatter = DateFormatter.statsDay
-
-    let calendar = gregorianCalendar
-
-    let years = Set(
-      days.keys.compactMap { dateString -> Int? in
-        guard let date = dateFormatter.date(from: dateString) else { return nil }
-        return calendar.component(.year, from: date)
-      }
-    )
-    return years.sorted(by: >)
+    Set(days.keys.compactMap { Int($0.prefix(4)) }).sorted(by: >)
   }
 
   private static func determineDefaultYear(from days: [String: Double]) -> Int {
-    let calendar = gregorianCalendar
+    let calendar = Calendar(identifier: .gregorian)
     let now = Date()
     let currentYear = calendar.component(.year, from: now)
     let currentMonth = calendar.component(.month, from: now)
 
-    let dateFormatter = DateFormatter.statsDay
-
-    let yearsWithData = Set(
-      days.keys.compactMap { dateString -> Int? in
-        guard let date = dateFormatter.date(from: dateString),
-          days[dateString] ?? 0 > 0
-        else { return nil }
-        return calendar.component(.year, from: date)
-      }
-    )
+    let yearsWithData = extractYearsFromDays(days.filter { $0.value > 0 })
 
     if currentMonth == 1 && yearsWithData.contains(currentYear - 1) {
       return currentYear - 1
