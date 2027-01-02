@@ -10,6 +10,12 @@
             "state" : "translated",
             "value" : "残り%@"
           }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pozostało %@"
+          }
         }
       }
     },
@@ -58,6 +64,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近のブックはありません"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak ostatnich książek"
           }
         },
         "ru" : {
@@ -122,6 +134,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "現在のオーディオブックの進捗を表示します"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokazuje postęp słuchania bieżącego audiobooka"
           }
         },
         "ru" : {
